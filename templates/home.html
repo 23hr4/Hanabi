@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div id="intro">
+  <canvas></canvas>
+  <div class="mark"><h1>Hanabi</h1><p>Board game nights, lit up</p></div>
+  <button class="skip">Skip</button>
+</div>
+<script src="{{ url_for('static', filename='intro.js') }}"></script>
+<header class="hero">
+  <img class="fw" src="{{ url_for('static', filename='img/firework_peony_red.svg') }}" style="width:260px;right:6%;top:40px" alt="">
+  <img class="fw" src="{{ url_for('static', filename='img/firework_ring_yellow.svg') }}" style="width:150px;right:28%;top:20px;opacity:.7" alt="">
+  <img class="fw" src="{{ url_for('static', filename='img/firework_chrysanthemum_blue.svg') }}" style="width:180px;right:20%;top:230px;opacity:.8" alt="">
+  <img class="fw" src="{{ url_for('static', filename='img/firework_peony_green.svg') }}" style="width:120px;right:2%;top:300px;opacity:.75" alt="">
+  <svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><radialGradient id="moon"><stop offset="0" stop-color="#8f9cff" stop-opacity=".35"/><stop offset="1" stop-color="#8f9cff" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="1170" cy="175" r="150" fill="url(#moon)"/>
+    <path fill="var(--silhouette-far)" opacity=".9" d="M0 230 C120 200 220 220 320 208 S520 180 640 206 S860 230 980 200 S1240 176 1440 210 V320 H0z"/>
+    <path fill="var(--vermilion)" opacity=".55" d="M180,118 Q250,130 320,118 L316,128 Q250,138 184,128 Z M200,144 H300 V150 H200 Z M208,130 H216 L218,218 H206 Z M284,130 H292 L294,218 H282 Z M246,132 H254 V145 H246 Z"/>
+    <path fill="#03051a" d="M1078,250 Q1119.4,246 1151.6,234 L1188.4,234 Q1220.6,246 1262,250 Q1225.2,252 1211.4,259 L1128.6,259 Q1114.8,252 1078,250 Z M1141,300 V258 H1199 V300 Z M1092,210 Q1127.1,206 1154.4,194 L1185.6,194 Q1212.9,206 1248,210 Q1216.8,212 1205.1,219 L1134.9,219 Q1123.2,212 1092,210 Z M1146,236 V218 H1194 V236 Z M1104,172 Q1133.7,168 1156.8,156 L1183.2,156 Q1206.3,168 1236,172 Q1209.6,174 1199.7,181 L1140.3,181 Q1130.4,174 1104,172 Z M1150,196 V180 H1190 V196 Z M1115,136 Q1139.75,132 1159.0,120 L1181.0,120 Q1200.25,132 1225,136 Q1203.0,138 1194.75,145 L1145.25,145 Q1137.0,138 1115,136 Z M1153,158 V144 H1187 V158 Z M1125,102 Q1145.25,98 1161.0,86 L1179.0,86 Q1194.75,98 1215,102 Q1197.0,104 1190.25,111 L1149.75,111 Q1143.0,104 1125,102 Z M1156,122 V110 H1184 V122 Z M1167,88 V30 H1173 V88 Z M1161,44 H1179 V47 H1161 Z M1161,53 H1179 V56 H1161 Z M1161,62 H1179 V65 H1161 Z M1161,71 H1179 V74 H1161 Z M1161,80 H1179 V83 H1161 Z M1161,89 H1179 V92 H1161 Z M1170,18 L1175,30 H1165 Z"/>
+    <path fill="var(--silhouette-near)" d="M0 320 V266 c30-34 70-40 96-22 c20-30 70-34 92-6 c26-24 70-18 86 10 c30-16 70-6 80 22 C420 280 560 286 700 290 S980 288 1040 282 c10-24 46-36 74-20 c18-30 66-34 90-8 c26-20 64-16 80 8 c30-20 76-10 92 16 c40-10 70 0 104 14 V320z"/>
+  </svg>
+  <div class="wrap">
+    <div>
+      <span class="kicker">İstanbul · Board game community</span>
+      <h1 class="wordmark">Hanabi</h1>
+      <h2>Bring the games.<br>We'll bring the <em>fireworks.</em></h2>
+      <p class="lead">Find a game night near you, reserve a seat at the table you want, and watch your wins light up the leaderboard.</p>
+      <div class="cta">
+        <a class="btn" href="{{ url_for('nights.list_nights') }}">Explore game nights</a>
+        <a class="btn ghost" href="{{ url_for('catalog.games') }}">Browse {{ stats.games }} games</a>
+      </div>
+    </div>
+  </div>
+</header>
+{% endblock %}

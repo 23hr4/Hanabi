@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Catalog{% endblock %}
+{% block content %}
+{% set colors = ['--red', '--yellow', '--green', '--blue', '--white'] %}
+<section class="s"><div class="wrap">
+  <div class="sec-head">
+    <div><span class="kicker">Catalog</span><h2>Every game in the community</h2></div>
+    <form class="search" method="get">
+      <div class="field"><input name="q" value="{{ q }}" placeholder="Search games…"></div>
+      <button class="btn sm">Search</button>
+    </form>
+  </div>
+  <p class="sub" style="margin-bottom:18px">{{ total }} game{{ 's' if total != 1 }}{{ ' matching “' ~ q ~ '”' if q }} · longer games, bigger fireworks: points scale with play time.</p>
+
+  <div class="catalog">
+    {% for g in games %}
+    <article class="card game" style="--c:var({{ colors[g.game_id % 5] }})">
+      <div class="art"><span>{{ g.name[0] }}</span><div class="pts">{{ g.win_points }} pts</div></div>
+      <div class="body">
+        <h5>{{ g.name }}</h5>
+        <div class="meta"><span>{{ g.min_players }}–{{ g.max_players }} players</span><span>~{{ g.avg_play_time_min }} min</span></div>
+        {% if g.categories %}<div class="meta">{{ g.categories }}</div>{% endif %}
+      </div>
+    </article>
+    {% else %}
+    <p class="sub">No games found.</p>
+    {% endfor %}
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost sm" href="?q={{ q|urlencode }}&page={{ page - 1 }}">← Previous</a>{% endif %}
+    <span class="sub">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn ghost sm" href="?q={{ q|urlencode }}&page={{ page + 1 }}">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+</div></section>
+{% endblock %}
