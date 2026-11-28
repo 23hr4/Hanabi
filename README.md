@@ -1,6 +1,36 @@
-# Hanabi
+<p align="center">
+  <img src="design%20example%20assets/readme/banner.png" alt="Hanabi – board game nights, lit up">
+</p>
 
-Board game community & game night organizer — a Flask web app on PostgreSQL (raw SQL, no ORM). Members manage their game collections, host game nights, reserve seats in sessions and record match results and stats. BBF 302E Database Systems term project, Fall 2026.
+<p align="center">
+  <b>Board game community &amp; game night organizer</b><br>
+  Members manage their game collections, host game nights, reserve seats in sessions<br>
+  and record match results and stats.<br>
+  <sub>BBF 302E Database Systems · Fall 2026 term project</sub>
+</p>
+
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white">
+  <img alt="Flask" src="https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-raw%20SQL-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Jinja" src="https://img.shields.io/badge/Jinja-templates-B41717?logo=jinja&logoColor=white">
+  <img alt="No ORM" src="https://img.shields.io/badge/ORM-none-e5533a">
+</p>
+
+<p align="center">
+  <img src="design%20example%20assets/readme/home.png" width="49%" alt="Home page">
+  <img src="design%20example%20assets/readme/catalog.png" width="49%" alt="Game catalog">
+</p>
+
+## The team
+
+| | Member | Area | Tables |
+|:-:|---|---|---|
+| <img src="design%20example%20assets/readme/icon_sakura.svg" width="26"> | **Zehra Erdem** (leader) | Game catalog & libraries | categories, games, game_categories, owned_games |
+| <img src="design%20example%20assets/readme/icon_dragonfly.svg" width="26"> | **Şevval Tüfekçi** | Accounts, profiles & host ratings | users, host_ratings |
+| <img src="design%20example%20assets/readme/icon_fan.svg" width="26"> | **Sudenaz Hasret** | Game nights & sessions | game_nights, game_sessions |
+| <img src="design%20example%20assets/readme/icon_star.svg" width="26"> | **Mahmut Kartal** | Participation, seats & check-in | night_participants, co_hosts, session_seats |
+| <img src="design%20example%20assets/readme/icon_cloud.svg" width="26"> | **Zeynep Battal** | Scores, leaderboard & reports | session_results, player_reports |
 
 ## Setup (once)
 
@@ -49,7 +79,7 @@ templates/<area>/   your HTML pages; they extend base.html
 static/style.css    shared styles (from the Hanabi prototype, "ink" variant)
 ```
 
-| Member | Tables (schema files) | Routes | Seed |
+| Member | Schema files | Routes | Seed |
 |---|---|---|---|
 | Zehra | 02 categories, 03 games, 04 game_categories, 05 owned_games | catalog.py | catalog_seed.py |
 | Şevval | 01 users, 12 host_ratings | users.py | users_seed.py |
