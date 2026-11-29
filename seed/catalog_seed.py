@@ -1,8 +1,10 @@
-"""Sample data for categories, games and game_categories. Owner: Zehra Erdem.
+"""Sample data for categories, games, game_categories and owned_games. Owner: Zehra Erdem.
 
 ponytail: ~20 hand-written games so the site works today; replaced by the
 Kaggle BoardGameGeek import (data/) later. Numbers are typical box values.
 """
+import random
+from datetime import datetime, timedelta
 
 CATEGORIES = ["Strategy", "Family", "Party", "Thematic", "Abstract", "Wargames", "Children's", "Customizable"]
 
@@ -48,3 +50,45 @@ def seed_catalog(cur):
         for c in cats:
             cur.execute("INSERT INTO game_categories (game_id, category_id) VALUES (%s, %s)", (gid, cat_id[c]))
     print(f"      {len(CATEGORIES)} categories, {len(GAMES)} games")
+
+
+# ---------------------------------------------------------------- owned_games
+# Every hosting-enabled user gets 3-15 copies. Popular titles are picked more
+# often (M2 section 7). Copies are added before the first game night
+# (Sudenaz's nights start 2024-12-01), so every copy exists when it is played.
+POPULAR = {"Catan": 3, "Ticket to Ride": 3, "Codenames": 3, "UNO": 3, "Monopoly": 2,
+           "Carcassonne": 2, "Azul": 2, "Splendor": 2, "Dixit": 2}
+CONDITIONS = (["new", "good", "worn", "incomplete"], [20, 60, 15, 5])
+NOTES = {
+    "new": ["Still in shrink wrap until recently.", None, None],
+    "good": ["Sleeved cards.", "Includes the first expansion.", None, None, None],
+    "worn": ["Box corners are a bit damaged.", "Well loved, all pieces there.", None],
+    "incomplete": ["Missing one player colour.", "A few cards replaced with blanks."],
+}
+LAST_ADD = datetime(2024, 11, 30, 23, 0)
+
+
+def seed_owned_games(cur):
+    cur.execute("SELECT user_id, created_at FROM users WHERE hosting_enabled ORDER BY user_id")
+    hosts = cur.fetchall()
+    cur.execute("SELECT game_id, name FROM games ORDER BY game_id")
+    games = cur.fetchall()
+    if not hosts:
+        raise RuntimeError("seed_owned_games: no hosting-enabled users (users seed must run first)")
+
+    total = 0
+    for h in hosts:
+        k = random.randint(3, min(15, len(games)))
+        # ponytail: weighted sample without replacement (Efraimidis–Spirakis key = u^(1/w))
+        picked = sorted(games, key=lambda g: random.random() ** (1 / POPULAR.get(g["name"], 1)), reverse=True)[:k]
+        window = max((LAST_ADD - h["created_at"]).total_seconds(), 0)
+        for g in sorted(picked, key=lambda g: g["game_id"]):
+            condition = random.choices(*CONDITIONS)[0]
+            added = h["created_at"] + timedelta(seconds=random.uniform(0, window))
+            cur.execute(
+                """INSERT INTO owned_games (owner_id, game_id, condition, notes, added_at)
+                   VALUES (%s, %s, %s, %s, %s)""",
+                (h["user_id"], g["game_id"], condition, random.choice(NOTES[condition]), added),
+            )
+            total += 1
+    print(f"      {total} owned games for {len(hosts)} hosts")
