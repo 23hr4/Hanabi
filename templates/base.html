@@ -17,6 +17,12 @@
   <a class="l {{ 'on' if ep.startswith('catalog') }}" href="{{ url_for('catalog.games') }}">Catalog</a>
   <a class="l {{ 'on' if ep.startswith('results') }}" href="{{ url_for('results.leaderboard') }}">Leaderboard</a>
   <a class="l {{ 'on' if ep.startswith('users') }}" href="{{ url_for('users.profile') }}">Profile</a>
+  {% if g.user %}
+  <form class="logout" method="post" action="{{ url_for('users.logout') }}"><button class="btn ghost sm" title="Logged in as {{ g.user.username }}">Log out</button></form>
+  {% else %}
+  <a class="l {{ 'on' if ep == 'users.login' }}" href="{{ url_for('users.login') }}">Log in</a>
+  <a class="btn sm" href="{{ url_for('users.register') }}">Register</a>
+  {% endif %}
 
   {# ponytail: temporary user switcher (debug mode only) until real login exists #}
   {% if dev_users %}

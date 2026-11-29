@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top auth">
+    <span class="kicker">Welcome back</span>
+    <h2 class="page-title">Log in</h2>
+    <p class="sub">New here? <a class="link" href="{{ url_for('users.register') }}">Create an account</a></p>
+
+    <form class="form" method="post" novalidate>
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="field wide {{ 'bad' if error }}">
+        <label for="login">E-mail or username</label>
+        <input id="login" name="login" value="{{ login_name }}" autocomplete="username" required autofocus>
+      </div>
+      <div class="field wide {{ 'bad' if error }}">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        {% if error %}<div class="err">{{ error }}</div>{% endif %}
+      </div>
+      <div class="wide"><button class="btn">Log in</button></div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}
