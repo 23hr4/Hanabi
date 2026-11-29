@@ -14,7 +14,7 @@ from faker import Faker
 
 # (file in seed/, function name)  – order matters: a table's parents come first.
 STEPS = [
-    # ("users_seed", "seed_users"),                       # Şevval
+    ("users_seed", "seed_users"),                       # Şevval
     ("catalog_seed", "seed_catalog"),                    # Zehra (categories, games, game_categories)
     # ("catalog_seed", "seed_owned_games"),               # Zehra (needs users)
     # ("nights_seed", "seed_nights"),                     # Sudenaz
