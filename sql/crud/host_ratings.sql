@@ -1,3 +1,5 @@
+-- CRUD for host_ratings. Owner: Şevval Tüfekçi
+
 -- host_ratings CRUD (M2: "Rate a host", C / U / D, FR-04)
 -- Raw SQL, values always passed with %s placeholders.
 

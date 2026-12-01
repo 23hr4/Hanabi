@@ -1,5 +1,5 @@
--- Q-06: Host profile summary and top-rated hosts (FR-02, FR-04)
--- Hosts with at least %s ratings, best average first (ties: more ratings first)
+-- Q-06: Host profile summary and top-rated hosts 
+-- Hosts with at least %s ratings, best average first 
 SELECT u.user_id,
        u.username,
        ROUND(AVG(r.stars), 2)       AS avg_stars,
@@ -12,4 +12,3 @@ GROUP BY u.user_id, u.username
 HAVING COUNT(*) >= %s
 ORDER BY avg_stars DESC, rating_count DESC
 LIMIT %s;
--- params: (min_ratings, limit)  e.g. (5, 10)
