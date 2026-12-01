@@ -1,6 +1,7 @@
-"""Sample night participants and co-hosts. Owner: Mahmut Kartal."""
+"""Sample night participants, co-hosts, and session seats. Owner: Mahmut Kartal."""
 
 import random
+from datetime import timedelta
 
 from seed.nights_seed import TODAY
 
@@ -81,3 +82,58 @@ def seed_participants(cur):
             co_host_count += 1
 
     print(f"      {participant_count} night participants, {co_host_count} co-hosts")
+
+
+def seed_seats(cur):
+    cur.execute("""
+        SELECT night_id, user_id, joined_at
+        FROM night_participants
+        WHERE status = 'joined'
+        ORDER BY night_id, user_id
+    """)
+    participants_by_night = {}
+    for participant in cur.fetchall():
+        participants_by_night.setdefault(participant["night_id"], []).append(participant)
+
+    cur.execute("""
+        SELECT s.session_id, s.night_id, s.starts_at, s.est_end_at, s.capacity,
+               n.host_id, n.status AS night_status
+        FROM game_sessions s
+        JOIN game_nights n USING (night_id)
+        WHERE s.status <> 'cancelled' AND n.status <> 'cancelled'
+        ORDER BY s.night_id, s.starts_at, s.session_id
+    """)
+    sessions = cur.fetchall()
+
+    busy_until = {}
+    seat_count = 0
+    for session in sessions:
+        night_id = session["night_id"]
+        starts_at = session["starts_at"]
+        # Sessions run in start-time order, so only the latest end time matters.
+        available = [
+            participant for participant in participants_by_night.get(night_id, [])
+            if participant["joined_at"] <= starts_at
+            and busy_until.get((night_id, participant["user_id"]), starts_at) <= starts_at
+        ]
+        players = random.sample(available, min(session["capacity"], len(available)))
+
+        for player in players:
+            user_id = player["user_id"]
+            attendance = "pending"
+            checked_in_at = checked_in_by = None
+            if session["night_status"] == "completed":
+                attendance = "checked_in" if random.random() < 0.9 else "no_show"
+                if attendance == "checked_in":
+                    checked_in_at = starts_at + timedelta(minutes=1)
+                    checked_in_by = session["host_id"]
+
+            cur.execute("""
+                INSERT INTO session_seats
+                    (session_id, user_id, reserved_at, attendance, checked_in_at, checked_in_by)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (session["session_id"], user_id, player["joined_at"], attendance, checked_in_at, checked_in_by))
+            busy_until[(night_id, user_id)] = session["est_end_at"]
+            seat_count += 1
+
+    print(f"      {seat_count} session seats")
