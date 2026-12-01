@@ -63,6 +63,7 @@ def seed_participants(cur):
             and user["created_at"] <= join_deadline
             and _meets_night_conditions(user, night)
         ]
+        # Leave one place for the host.
         guest_count = min(random.randint(1, 5), night["capacity"] - 1, len(eligible))
         guests = random.sample(eligible, guest_count)
         joined_guests = []
@@ -110,7 +111,7 @@ def seed_seats(cur):
     for session in sessions:
         night_id = session["night_id"]
         starts_at = session["starts_at"]
-        # Sessions run in start-time order, so only the latest end time matters.
+        # Keep each player's last session end time.
         available = [
             participant for participant in participants_by_night.get(night_id, [])
             if participant["joined_at"] <= starts_at
