@@ -8,7 +8,7 @@ CREATE TABLE host_ratings(
     rating_id SERIAL PRIMARY KEY,
     night_id INT NOT NULL,
     rater_id INT NOT NULL, 
-    stars SMALLINT NOT NULL CHECK(start BETWEEN 1 AND 5),
+    stars SMALLINT NOT NULL CHECK(stars BETWEEN 1 AND 5),
     comment VARCHAR(500),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP,
