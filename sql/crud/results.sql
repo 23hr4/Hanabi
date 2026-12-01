@@ -1,20 +1,21 @@
 --CRUD for session_results and player_reports, 
 --Owner: Fikriye Zeynep Battal · FR-17, FR-19, FR-20
 --%s = a parameter filled in by psycopg2 (never paste user input into the SQL).
---the guard trigger already rejects scores for players who aren't checked in and for finalized sessions, 
---so the statements below don't repeat those checks
 
-
--- C/U: enter or update one player's score in a session (FR-17).
--- Params: session_id, user_id, score, editor_id
+-- C/U: enter or update one player's score in a session (FR-17). only checked in players get a score.
+-- Params: score, editor_id, session_id, user_id
 INSERT INTO session_results (session_id, user_id, score, updated_by)
--- if the player has no score, a new row is inserted
-VALUES (%s, %s, %s, %s)
--- if they already have a score, the old one is updated
+-- check if the player is checked in, find their seat
+SELECT seats.session_id, seats.user_id, %s, %s
+FROM session_seats seats
+WHERE seats.session_id = %s AND seats.user_id = %s
+  AND seats.status = 'reserved' AND seats.attendance = 'checked_in'
+-- if the player already have a score, the old one is updated
 ON CONFLICT (session_id, user_id)
 DO UPDATE SET score = EXCLUDED.score,
               updated_by = EXCLUDED.updated_by,
-              updated_at = CURRENT_TIMESTAMP;
+              updated_at = CURRENT_TIMESTAMP
+RETURNING session_id, user_id, score;
 
 -- R: score sheet of one session, best score first (FR-19).
 -- Params: session_id
@@ -30,7 +31,10 @@ DELETE FROM session_results
 WHERE session_id = %s AND user_id = %s;
 
 -- C: report a player from the same night (FR-20).
--- Params: night_id, reporter_id, reported_id, reason, description
+-- Params: night_id, reporter_id, reported_id, reason, description, night_id, reporter_id, night_id, reported_id
 INSERT INTO player_reports (night_id, reporter_id, reported_id, reason, description) 
-VALUES (%s, %s, %s, %s, %s) 
+-- both users must be participants in the night. if at leaast one isn't then nothing is inserted
+SELECT %s, %s, %s, %s, %s
+WHERE EXISTS (SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s)
+  AND EXISTS (SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s)
 RETURNING report_id;

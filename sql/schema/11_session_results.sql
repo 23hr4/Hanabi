@@ -36,21 +36,10 @@ BEGIN
         RAISE EXCEPTION 'Results of session % are finalized and cannot be changed', NEW.session_id;
     END IF;
 
-
-    IF TG_OP IN ('UPDATE', 'INSERT') AND NOT EXISTS (
-        SELECT * FROM session_seats
-        WHERE session_id = NEW.session_id AND user_id = NEW.user_id
-        AND status = 'reserved' AND attendance = 'checked_in'
-    )
-    THEN 
-        RAISE EXCEPTION 'User % is not checked in to session %', NEW.user_id, NEW.session_id;
-    END IF;
-
     IF TG_OP = 'DELETE' THEN
         RETURN OLD;
     END IF;
     RETURN NEW;
-
 
 END;
 $$ LANGUAGE plpgsql;
