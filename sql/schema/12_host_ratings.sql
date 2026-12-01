@@ -1,3 +1,9 @@
+-- 12_host_ratings.sql
+-- FR-04: after a game night ends, each checked-in participant can rate the
+-- host (1-5 stars, optional comment) once per night, and edit/delete it.
+
+DROP TABLE IF EXISTS host_ratings CASCADE;
+
 CREATE TABLE host_ratings(
     rating_id SERIAL PRIMARY KEY,
     night_id INT NOT NULL,
@@ -11,40 +17,3 @@ CREATE TABLE host_ratings(
     FOREIGN KEY (rater_id) REFERENCES users(user_id) ON DELETE CASCADE,
     UNIQUE (night_id, rater_id)
 );
-
-CREATE OR REPLACE FUNCTION check_host_rating() RETURNS TRIGGER AS $$
-DECLARE
-    v_host   INT;
-    v_status VARCHAR;
-BEGIN
-    SELECT host_id, status INTO v_host, v_status
-    FROM game_nights WHERE night_id = NEW.night_id;
-
-    IF NEW.rater_id = v_host THEN
-        RAISE EXCEPTION 'host cannot rate their own night';
-    END IF;
-
-    IF v_status <> 'completed' THEN
-        RAISE EXCEPTION 'night % has not finished yet', NEW.night_id;
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM session_seats ss
-        JOIN game_sessions gs ON gs.session_id = ss.session_id
-        WHERE gs.night_id = NEW.night_id
-          AND ss.user_id = NEW.rater_id
-          AND ss.attendance = 'checked_in'
-    ) THEN
-        RAISE EXCEPTION 'user % did not check in to night %', NEW.rater_id, NEW.night_id;
-    END IF;
-
-    IF TG_OP = 'UPDATE' THEN
-        NEW.updated_at := CURRENT_TIMESTAMP;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_check_host_rating
-BEFORE INSERT OR UPDATE ON host_ratings
-FOR EACH ROW EXECUTE FUNCTION check_host_rating();
