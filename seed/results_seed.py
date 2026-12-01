@@ -1,0 +1,82 @@
+"""Sample data for session_results and player_reports. Owner: Fikriye Zeynep Battal
+
+"""
+
+import random
+from datetime import timedelta
+from routes.nights import mark_session_finalized   # Sudenaz's helper
+
+
+def seed_results(cur):
+    # finding every checked-in seat in a planned session of a completed night
+    cur.execute (
+        """
+        SELECT seats.session_id, seats.user_id, g.avg_play_time_min, n.host_id, gs.est_end_at
+        FROM session_seats seats
+        JOIN game_sessions gs ON gs.session_id = seats.session_id
+        JOIN game_nights n   ON n.night_id = gs.night_id
+        JOIN owned_games og  ON og.owned_game_id = gs.owned_game_id
+        JOIN games g         ON g.game_id = og.game_id
+
+        WHERE n.status = 'completed'
+            AND gs.status = 'planned'
+            AND seats.status = 'reserved' 
+            AND seats.attendance = 'checked_in'
+        ORDER BY seats.session_id, seats.user_id
+        """)
+    seats = cur.fetchall()
+
+    # give each checkin player a score
+    for seat in seats:
+        # choose the score range from the game length (at least 5)
+        score = random.randint(0, seat["avg_play_time_min"]) 
+
+        # insert the seat's session_id and user_id, a random score, host_id as updated_by, est_end_at as updated_at
+        cur.execute("""
+            INSERT INTO session_results (session_id, user_id, score, updated_by, updated_at)
+            VALUES (%s, %s, %s, %s, %s) """,
+
+            # the values (%s, %s, %s, %s, %s)
+            (seat["session_id"], seat["user_id"], score,
+             seat["host_id"], seat["est_end_at"])
+        )
+
+    # set the ranks, the winners and their points
+    cur.execute("""
+        -- common table expression
+        WITH ranked AS (
+            -- rank every player inside each session, and get the game's point_weight
+
+            SELECT sr.session_id, sr.user_id, g.point_weight,
+                RANK() OVER (PARTITION BY sr.session_id ORDER BY sr.score DESC) AS player_rank
+            FROM session_results sr
+            JOIN game_sessions gs ON gs.session_id = sr.session_id
+            JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
+            JOIN games g          ON g.game_id = og.game_id
+        )
+
+        UPDATE session_results r
+        SET final_rank     = ranked.player_rank,
+            is_winner      = (ranked.player_rank = 1),
+            points_awarded = CASE WHEN ranked.player_rank = 1
+                                  THEN ROUND(10 * ranked.point_weight) ELSE 0 END
+        FROM ranked
+        WHERE r.session_id = ranked.session_id 
+             AND r.user_id = ranked.user_id;
+    """)
+
+    # mark the sessions with set ranks, winners and points as finalized (Sudenaz's helper)
+    cur.execute("""
+        SELECT DISTINCT sr.session_id, n.host_id, gs.est_end_at
+        FROM session_results sr
+        JOIN game_sessions gs ON gs.session_id = sr.session_id
+        JOIN game_nights n    ON n.night_id = gs.night_id
+        ORDER BY sr.session_id
+    """)
+    sessions = cur.fetchall()
+
+    count=0
+    for session in sessions:
+        if mark_session_finalized(cur, session["session_id"], session["host_id"], session["est_end_at"]):
+            count += 1
+    print(f"  session_results: {len(seats)} rows, {count} sessions finalized")
