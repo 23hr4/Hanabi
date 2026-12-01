@@ -17,9 +17,9 @@ STEPS = [
     ("users_seed", "seed_users"),                       # Şevval
     ("catalog_seed", "seed_catalog"),                    # Zehra (categories, games, game_categories)
     ("catalog_seed", "seed_owned_games"),                # Zehra (needs users)
-    # ("nights_seed", "seed_nights"),                     # Sudenaz
-    # ("participation_seed", "seed_participants"),        # Mahmut (night_participants, co_hosts)
-    # ("nights_seed", "seed_sessions"),                   # Sudenaz (needs co_hosts)
+    ("nights_seed", "seed_nights"),                     # Sudenaz
+    #("participation_seed", "seed_participants"),        # Mahmut (night_participants, co_hosts)
+    ("nights_seed", "seed_sessions"),                   # Sudenaz (needs co_hosts)
     # ("participation_seed", "seed_seats"),               # Mahmut
     # ("results_seed", "seed_results"),                   # Zeynep
     # ("users_seed", "seed_host_ratings"),                # Şevval
