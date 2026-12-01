@@ -13,6 +13,7 @@ WHERE n.night_id = %(night_id)s
   AND n.status = 'scheduled'
   AND n.starts_at > CURRENT_TIMESTAMP
   AND u.account_status = 'active'
+  -- Check age on the event date.
   AND (n.min_age IS NULL OR EXTRACT(YEAR FROM AGE(n.starts_at::date, u.birth_date)) >= n.min_age)
   AND (n.max_age IS NULL OR EXTRACT(YEAR FROM AGE(n.starts_at::date, u.birth_date)) <= n.max_age)
   AND (n.gender_restriction IS NULL OR u.gender = n.gender_restriction)
@@ -21,6 +22,7 @@ WHERE n.night_id = %(night_id)s
        ARRAY_POSITION(ARRAY['beginner', 'intermediate', 'expert'], n.min_experience::text))
   AND (SELECT COUNT(*) FROM night_participants p
        WHERE p.night_id = n.night_id AND p.status = 'joined') < n.capacity
+-- Reuse the old row when someone rejoins.
 ON CONFLICT (night_id, user_id) DO UPDATE
 SET status = 'joined', joined_at = CURRENT_TIMESTAMP, left_at = NULL
 WHERE night_participants.status = 'left'
