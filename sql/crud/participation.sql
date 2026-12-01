@@ -1,0 +1,27 @@
+-- Join a night (FR-13). Execute these separately in one Read Committed transaction.
+-- Parameters: night_id, user_id. The night lock keeps the capacity check current.
+SELECT night_id
+FROM game_nights
+WHERE night_id = %(night_id)s
+FOR UPDATE;
+
+INSERT INTO night_participants (night_id, user_id)
+SELECT n.night_id, u.user_id
+FROM game_nights n
+JOIN users u ON u.user_id = %(user_id)s
+WHERE n.night_id = %(night_id)s
+  AND n.status = 'scheduled'
+  AND n.starts_at > CURRENT_TIMESTAMP
+  AND u.account_status = 'active'
+  AND (n.min_age IS NULL OR EXTRACT(YEAR FROM AGE(n.starts_at::date, u.birth_date)) >= n.min_age)
+  AND (n.max_age IS NULL OR EXTRACT(YEAR FROM AGE(n.starts_at::date, u.birth_date)) <= n.max_age)
+  AND (n.gender_restriction IS NULL OR u.gender = n.gender_restriction)
+  AND (n.min_experience IS NULL OR
+       ARRAY_POSITION(ARRAY['beginner', 'intermediate', 'expert'], u.experience_level::text) >=
+       ARRAY_POSITION(ARRAY['beginner', 'intermediate', 'expert'], n.min_experience::text))
+  AND (SELECT COUNT(*) FROM night_participants p
+       WHERE p.night_id = n.night_id AND p.status = 'joined') < n.capacity
+ON CONFLICT (night_id, user_id) DO UPDATE
+SET status = 'joined', joined_at = CURRENT_TIMESTAMP, left_at = NULL
+WHERE night_participants.status = 'left'
+RETURNING night_id, user_id, status, joined_at;
