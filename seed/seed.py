@@ -23,7 +23,7 @@ STEPS = [
     ("participation_seed", "seed_seats"),               # Mahmut
     ("results_seed", "seed_results"),                   # Zeynep
     # ("users_seed", "seed_host_ratings"),                # Şevval
-    # ("results_seed", "seed_reports"),                   # Zeynep
+    ("results_seed", "seed_reports"),                   # Zeynep
 ]
 
 

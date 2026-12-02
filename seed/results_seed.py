@@ -28,8 +28,8 @@ def seed_results(cur):
 
     # give each checkin player a score
     for seat in seats:
-        # choose the score range from the game length (at least 5)
-        score = random.randint(0, seat["avg_play_time_min"]) 
+        # choose the score range from the game length. since this is just for samples the range is 0 to 2*avg_time
+        score = random.randint(0, seat["avg_play_time_min"]*2) 
 
         # insert the seat's session_id and user_id, a random score, host_id as updated_by, est_end_at as updated_at
         cur.execute("""
@@ -80,3 +80,86 @@ def seed_results(cur):
         if mark_session_finalized(cur, session["session_id"], session["host_id"], session["est_end_at"]):
             count += 1
     print(f"  session_results: {len(seats)} rows, {count} sessions finalized")
+
+
+# ---------------- seed_reports 
+
+
+DESCRIPTIONS = {
+    "no_show": "Reserved a seat in our session but never came and did not cancel.",
+    "cheating": "Was hiding cards and changed the score sheet when nobody was looking.",
+    "harassment": "Kept making unwanted comments to another player after being asked to stop.",
+    "rude_behavior": "Shouted at other players and threw game pieces after losing.",
+    "other": "Left in the middle of the session and took the game box with them.",
+}
+
+def seed_reports(cur):
+# about 10 reports between two players of the same completed night, in all four statuses
+
+    # every (night, reporter, reported) pair where the reporter was checked in and the
+    # reported player had a seat in the same session. was_no_show means reported didn't come
+    cur.execute("""
+        SELECT s.night_id, reporter.user_id AS reporter_id, reported.user_id AS reported_id,
+               MAX(n.ends_at) AS ends_at,
+               BOOL_OR(reported.attendance = 'no_show') AS was_no_show
+        FROM session_seats reporter
+        JOIN session_seats reported ON reported.session_id = reporter.session_id 
+                                      AND reported.user_id <> reporter.user_id
+        JOIN game_sessions s ON s.session_id = reporter.session_id
+        JOIN game_nights n   ON n.night_id = s.night_id
+
+        WHERE n.status = 'completed' 
+          AND reporter.attendance = 'checked_in'
+          AND reporter.status = 'reserved' 
+          AND reported.status = 'reserved'
+        GROUP BY s.night_id, reporter.user_id, reported.user_id
+        ORDER BY s.night_id, reporter.user_id, reported.user_id
+    """)
+    pairs = cur.fetchall()
+
+    if not pairs:
+        print("  player_reports: no reporter/reported pairs in completed nights yet, so skipped")
+        return
+
+
+    # this gets the list of admin IDs, so the reports can have a reviewer
+    cur.execute("SELECT user_id FROM users WHERE role = 'admin' ORDER BY user_id")
+    admins = [row["user_id"] for row in cur.fetchall()] or [None]
+
+    # 10 random reports 
+    chosen = random.sample(pairs, min(10, len(pairs)))
+
+    statuses = ["open"] * 3 + ["reviewing"] * 2 + ["resolved"] * 3 + ["dismissed"] * 2
+    if admins == [None]:
+        statuses = ["open"] * 10
+
+    for p, status in zip(chosen, statuses):
+        if p["was_no_show"]:
+            reason = "no_show"
+        else:
+            reason = random.choice(["cheating", "harassment", "rude_behavior", "other"])
+        created = p["ends_at"] + timedelta(hours=random.randint(1, 48))
+
+        action, admin, note, resolved = None, None, None, None
+        if status in ("reviewing", "resolved", "dismissed"):
+            admin = random.choice(admins)
+        if status == "resolved":
+            action = "warning"
+            note = "Talked to both players; the report is correct."
+            resolved = created + timedelta(days=random.randint(1, 5))
+        elif status == "dismissed":
+            action = "none"
+            note = "Not enough evidence."
+            resolved = created + timedelta(days=random.randint(1, 5))
+
+
+    # fill in each report 
+        cur.execute(
+            """INSERT INTO player_reports (night_id, reporter_id, reported_id, reason, description,
+                                           status, action_taken, reviewed_by, admin_note,
+                                           created_at, resolved_at)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (p["night_id"], p["reporter_id"], p["reported_id"], reason, DESCRIPTIONS[reason],
+             status, action, admin, note, created, resolved),
+        )
+    print(f"  player_reports: {len(chosen)} rows")
