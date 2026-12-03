@@ -55,3 +55,21 @@ WHERE night_id = %s
   AND host_id = %s
   AND status = 'scheduled'
 RETURNING night_id;
+
+
+-- Finalize a session (FR-18) ------------------------------------------------
+-- Used by mark_session_finalized() in routes/nights.py
+-- Only the night's host can finalize, and only a session
+-- that is 'planned' or 'in_progress'.
+-- Zero rows updated = not the host, or already finalized / cancelled.
+-- params: finalized_by (host_id), finalized_at (NULL = now), session_id, host_id
+UPDATE game_sessions s
+SET status = 'finalized',
+    finalized_by = %s,
+    finalized_at = COALESCE(%s::timestamp, CURRENT_TIMESTAMP)
+FROM game_nights n
+WHERE s.session_id = %s
+  AND n.night_id = s.night_id
+  AND n.host_id = %s
+  AND s.status IN ('planned', 'in_progress')
+RETURNING s.session_id;
