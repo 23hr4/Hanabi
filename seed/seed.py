@@ -20,13 +20,10 @@ STEPS = [
     ("nights_seed", "seed_nights"),                     # Sudenaz
     ("participation_seed", "seed_participants"),        # Mahmut (night_participants, co_hosts)
     ("nights_seed", "seed_sessions"),                   # Sudenaz (needs co_hosts)
-    # ("participation_seed", "seed_seats"),               # Mahmut
-    # ("results_seed", "seed_results"),                   # Zeynep
-    ("host_ratings_seed", "seed_host_ratings"),                # Şevval
-    # ("results_seed", "seed_reports"),                   # Zeynep
     ("participation_seed", "seed_seats"),               # Mahmut
     ("results_seed", "seed_results"),                   # Zeynep
     ("results_seed", "seed_reports"),                   # Zeynep
+    ("host_ratings_seed", "seed_host_ratings"),         # Şevval
 ]
 
 
