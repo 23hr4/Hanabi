@@ -1,11 +1,8 @@
 -- CRUD for users. Owner: Şevval Tüfekçi · FR-01, FR-02, FR-20
--- %s = parameter filled in by psycopg2 (never paste user input into the SQL).
 -- Used from routes/users.py
 
 -- C: register a new member (FR-01).
 -- password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
--- A duplicate e-mail or username raises psycopg2.errors.UniqueViolation;
--- the constraint name (users_email_uq / users_username_uq) says which field to show the error on.
 INSERT INTO users (email, password_hash, username, full_name, birth_date, gender, experience_level)
 VALUES (LOWER(%s), %s, %s, %s, %s, %s, %s)
 RETURNING user_id;

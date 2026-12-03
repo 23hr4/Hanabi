@@ -2,7 +2,7 @@
 
 What seed_users() creates
 * 5 admin demo accounts, one per team member: user_id 1..5.
-* 200 members from Faker (Turkish names): ages 18-60, gender and experience
+* 200 members from Faker: ages 18-60, gender and experience
   roughly balanced, 45 of them with hosting_enabled (50 hosts in total).
 * Every account has the password  hanabi123  stored only as a bcrypt hash.
   (The hash is computed once and reused, bc bcrypt is slow on purpose and
