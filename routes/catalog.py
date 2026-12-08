@@ -28,12 +28,17 @@ Q08_TRENDING_CATEGORIES = (SQL_DIR / "q08_trending_categories.sql").read_text(en
 # ---------------------------------------------------------------- catalog
 @bp.route("/games")
 def games():
-    """GET /games?q=cat&page=2  →  search by name, 20 per page."""
+    """GET /games?q=cat&category=5&players=4&max_time=60&page=2
+    Search by name, category, player count and play time (FR-05), 20 per page (NFR-03),
+    most popular (best BGG rank = lowest game_id) first."""
     q = request.args.get("q", "").strip()
+    category = request.args.get("category", type=int)
+    players = request.args.get("players", type=int)
+    max_time = request.args.get("max_time", type=int)
     page = max(request.args.get("page", 1, type=int), 1)
 
     rows = query(
-        """SELECT g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min,
+        """SELECT g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min, g.image_url,
                   ROUND(10 * g.point_weight) AS win_points,
                   STRING_AGG(c.name, ', ' ORDER BY c.name) AS categories,
                   COUNT(*) OVER () AS total
@@ -41,17 +46,27 @@ def games():
            LEFT JOIN game_categories gc ON gc.game_id = g.game_id
            LEFT JOIN categories c ON c.category_id = gc.category_id
            WHERE g.name ILIKE %s
+             AND (%s IS NULL OR EXISTS (SELECT 1 FROM game_categories f
+                                        WHERE f.game_id = g.game_id AND f.category_id = %s))
+             AND (%s IS NULL OR %s BETWEEN g.min_players AND g.max_players)
+             AND (%s IS NULL OR g.avg_play_time_min <= %s)
            GROUP BY g.game_id
-           ORDER BY g.name
+           ORDER BY g.game_id
            LIMIT %s OFFSET %s""",
-        (f"%{q}%", PER_PAGE, (page - 1) * PER_PAGE),
+        (f"%{q}%", category, category, players, players, max_time, max_time, PER_PAGE, (page - 1) * PER_PAGE),
     )
+    if not rows and page > 1:
+        abort(404)                                   # page number past the last page
     total = rows[0]["total"] if rows else 0
     pages = max((total + PER_PAGE - 1) // PER_PAGE, 1)
-    trending = query(Q08_TRENDING, (5,)) if not q and page == 1 else []
+    filtered = bool(q or category or players or max_time)
+    trending = query(Q08_TRENDING, (5,)) if not filtered and page == 1 else []
     trending_categories = query(Q08_TRENDING_CATEGORIES, (4,)) if trending else []
+    categories = query("SELECT category_id, name FROM categories ORDER BY name")
+    args = {k: v for k, v in request.args.items() if k != "page" and v}
     return render_template("catalog/games.html", games=rows, q=q, page=page, pages=pages, total=total,
-                           trending=trending, trending_categories=trending_categories)
+                           trending=trending, trending_categories=trending_categories, categories=categories,
+                           category=category, players=players, max_time=max_time, filtered=filtered, args=args)
 
 
 @bp.route("/games/<int:game_id>")

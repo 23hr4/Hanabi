@@ -5,12 +5,23 @@
 <section class="s"><div class="wrap">
   <div class="sec-head">
     <div><span class="kicker">Catalog</span><h2>Every game in the community</h2></div>
-    <form class="search" method="get">
-      <div class="field"><input name="q" value="{{ q }}" placeholder="Search games…"></div>
-      <button class="btn sm">Search</button>
-    </form>
   </div>
-  <p class="sub" style="margin-bottom:18px">{{ total }} game{{ 's' if total != 1 }}{{ ' matching “' ~ q ~ '”' if q }} · longer games, bigger fireworks: points scale with play time.</p>
+
+  <form class="filters" method="get">
+    <div class="field"><input name="q" value="{{ q }}" placeholder="Search games…"></div>
+    <div class="field"><select name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if c.category_id == category }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><input name="players" type="number" min="1" max="20" value="{{ players or '' }}" placeholder="Players"></div>
+    <div class="field"><select name="max_time">
+      <option value="">Any length</option>
+      {% for m in [30, 60, 90, 120, 180] %}<option value="{{ m }}" {{ 'selected' if m == max_time }}>Up to {{ m }} min</option>{% endfor %}
+    </select></div>
+    <button class="btn sm">Search</button>
+    {% if filtered %}<a class="btn ghost sm" href="{{ url_for('catalog.games') }}">Clear</a>{% endif %}
+  </form>
+  <p class="sub" style="margin:14px 0 18px">{{ total }} game{{ 's' if total != 1 }}{{ ' found' if filtered }} · most popular first · longer games, bigger fireworks: points scale with play time.</p>
 
   {% if trending %}
   <div class="card pad gold-top" style="margin-bottom:22px">
@@ -21,7 +32,7 @@
     </div>
     {% if trending_categories %}
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-      {% for c in trending_categories %}<span class="chip">{{ c.name }} · {{ c.sessions_played }}</span>{% endfor %}
+      {% for c in trending_categories %}<a class="chip" href="{{ url_for('catalog.games', category=c.category_id) }}">{{ c.name }} · {{ c.sessions_played }}</a>{% endfor %}
     </div>
     {% endif %}
   </div>
@@ -31,11 +42,13 @@
     {% for g in games %}
     <a class="game-link" href="{{ url_for('catalog.game_detail', game_id=g.game_id) }}">
     <article class="card game" style="--c:var({{ colors[g.game_id % 5] }})">
-      <div class="art"><span>{{ g.name[0] }}</span><div class="pts">{{ g.win_points }} pts</div></div>
+      <div class="art"><span>{{ g.name[0] }}</span>
+        {% if g.image_url %}<img class="thumb" src="{{ g.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        <div class="pts">{{ g.win_points }} pts</div></div>
       <div class="body">
         <h5>{{ g.name }}</h5>
         <div class="meta"><span>{{ g.min_players }}–{{ g.max_players }} players</span><span>~{{ g.avg_play_time_min }} min</span></div>
-        {% if g.categories %}<div class="meta">{{ g.categories }}</div>{% endif %}
+        {% if g.categories %}<div class="meta cats">{{ g.categories }}</div>{% endif %}
       </div>
     </article>
     </a>
@@ -46,9 +59,9 @@
 
   {% if pages > 1 %}
   <div class="pager">
-    {% if page > 1 %}<a class="btn ghost sm" href="?q={{ q|urlencode }}&page={{ page - 1 }}">← Previous</a>{% endif %}
+    {% if page > 1 %}<a class="btn ghost sm" href="{{ url_for('catalog.games', page=page - 1, **args) }}">← Previous</a>{% endif %}
     <span class="sub">Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a class="btn ghost sm" href="?q={{ q|urlencode }}&page={{ page + 1 }}">Next →</a>{% endif %}
+    {% if page < pages %}<a class="btn ghost sm" href="{{ url_for('catalog.games', page=page + 1, **args) }}">Next →</a>{% endif %}
   </div>
   {% endif %}
 </div></section>
