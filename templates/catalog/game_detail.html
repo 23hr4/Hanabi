@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ game.name }}{% endblock %}
+{% block content %}
+{% set colors = ['--red', '--yellow', '--green', '--blue', '--white'] %}
+<section class="s"><div class="wrap">
+  <a class="btn ghost sm" href="{{ url_for('catalog.games') }}">← Catalog</a>
+
+  <div class="split" style="margin-top:18px">
+    <div class="card pad gold-top">
+      <div class="game-head">
+        {% if game.image_url %}<img class="thumb-lg" src="{{ game.image_url }}" alt="{{ game.name }} box" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        <div>
+          <span class="kicker">{{ game.categories or 'Board game' }}</span>
+          <h2 class="page-title">{{ game.name }}{% if game.release_year %} <span class="sub">({{ game.release_year }})</span>{% endif %}</h2>
+          {% if game.publisher %}<p class="sub">{{ game.publisher }}</p>{% endif %}
+        </div>
+      </div>
+      <div class="stats" style="margin-top:14px;grid-template-columns:repeat(4,1fr)">
+        <div class="stat"><b>{{ game.min_players }}–{{ game.max_players }}</b><span>players</span></div>
+        <div class="stat"><b>~{{ game.avg_play_time_min }}</b><span>minutes</span></div>
+        <div class="stat"><b>{{ game.win_points }}</b><span>points per win</span></div>
+        {% if game.min_age %}<div class="stat"><b>{{ game.min_age }}+</b><span>age</span></div>{% endif %}
+      </div>
+      {% if game.description %}<p style="margin-top:14px">{{ game.description }}</p>{% endif %}
+      {% if game.bgg_id %}<p class="sub" style="margin-top:8px"><a href="https://boardgamegeek.com/boardgame/{{ game.bgg_id }}" target="_blank" rel="noopener">View on BoardGameGeek ↗</a> · data and picture: BoardGameGeek</p>{% endif %}
+
+      {% if can_own %}
+        <div style="margin-top:20px">
+        {% if mine and mine.is_active %}
+          <span class="chip" style="--c:var(--green)">In your library</span>
+          <a class="btn ghost sm" href="{{ url_for('catalog.library') }}">Manage library</a>
+        {% else %}
+          <form class="search" method="post" action="{{ url_for('catalog.library_add') }}">
+            <input type="hidden" name="game_id" value="{{ game.game_id }}">
+            <div class="field"><select name="condition">
+              {% for c in conditions %}<option value="{{ c }}" {{ 'selected' if c == 'good' }}>{{ c }}</option>{% endfor %}
+            </select></div>
+            <button class="btn sm">Add to my library</button>
+          </form>
+        {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card pad">
+      <h4>Top players</h4>
+      <p class="sub">Points from finalized sessions of this game.</p>
+      {% if ranking %}
+      <ol class="lb">
+        {% for r in ranking %}
+        <li><span class="n">{{ r.rank }}</span><span>{{ r.username }} <span class="sub">· {{ r.wins }} win{{ 's' if r.wins != 1 }} / {{ r.sessions_played }} played</span></span><span class="pts">{{ r.points|int }} pts</span></li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="sub">Nobody has finished a session of this game yet.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="card pad" style="margin-top:22px">
+    <h4>Owned by {{ owners|length }} member{{ 's' if owners|length != 1 }}</h4>
+    {% if owners %}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+      {% for o in owners %}<span class="chip" style="--c:var({{ colors[loop.index0 % 5] }})">{{ o.username }} · {{ o.condition }}</span>{% endfor %}
+    </div>
+    {% else %}<p class="sub">No host owns this game yet.</p>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

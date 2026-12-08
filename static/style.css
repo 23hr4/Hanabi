@@ -215,6 +215,26 @@ nav.top .dev select { font-size: 12px; padding: 5px 8px; border-radius: var(--r-
   text-shadow: 0 0 30px rgba(255,220,140,.55), 0 0 80px rgba(120,140,255,.5); }
 #intro .mark p { margin-top: 14px; letter-spacing: .4em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
 #intro .skip { position: absolute; bottom: 24px; right: 24px; background: none; border: 1px solid var(--line-soft); color: var(--muted); padding: 6px 14px; border-radius: 99px; cursor: pointer; font-size: 13px; }
+/* tables (library etc.) */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.tbl a { color: var(--text); font-weight: 700; }
+.row-form { display: flex; gap: 8px; align-items: center; }
+.row-form .field input { min-width: 180px; }
+a.game-link { color: inherit; text-decoration: none; display: block; }
+a.game-link:hover .game { transform: translateY(-2px); }
+.error-card { max-width: 640px; margin: 40px auto; text-align: center; }
+/* catalog filters + BGG thumbnails */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters .field input, .filters .field select { min-width: 150px; }
+.filters .field input[name=q] { min-width: 240px; }
+.game .art .thumb { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; object-fit: cover;
+  transform: translate(-50%, -50%); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.25); }
+.game .meta.cats { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-head { display: flex; gap: 18px; align-items: center; }
+.thumb-lg { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.catalog > * { min-width: 0; }
 
 /* ================= USERS (Şevval) ================= */
 .auth { max-width: 560px; margin: 0 auto; }

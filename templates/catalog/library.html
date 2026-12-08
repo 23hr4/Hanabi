@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My library{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="sec-head">
+    <div><span class="kicker">Hosting</span><h2>My game library</h2></div>
+    <a class="btn sm" href="{{ url_for('catalog.games') }}">Add a game from the catalog</a>
+  </div>
+  <p class="sub" style="margin-bottom:18px">{{ copies|length }} game{{ 's' if copies|length != 1 }} you can bring to game nights.
+     Copies that were already played are hidden instead of deleted, so past sessions stay correct.</p>
+
+  {% if copies %}
+  <div class="card pad">
+    <table class="tbl">
+      <thead><tr><th>Game</th><th>Players</th><th>Condition</th><th>Notes</th><th></th></tr></thead>
+      <tbody>
+      {% for c in copies %}
+      <tr>
+        <td><a href="{{ url_for('catalog.game_detail', game_id=c.game_id) }}">{{ c.name }}</a>
+            <div class="sub">added {{ c.added_at.strftime('%d %b %Y') }}{{ ' · played' if c.played }}</div></td>
+        <td>{{ c.min_players }}–{{ c.max_players }}</td>
+        <td colspan="2">
+          <form class="row-form" method="post" action="{{ url_for('catalog.library_edit', owned_game_id=c.owned_game_id) }}">
+            <div class="field"><select name="condition">
+              {% for k in conditions %}<option value="{{ k }}" {{ 'selected' if k == c.condition }}>{{ k }}</option>{% endfor %}
+            </select></div>
+            <div class="field"><input name="notes" maxlength="300" value="{{ c.notes or '' }}" placeholder="Notes"></div>
+            <button class="btn ghost sm">Save</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('catalog.library_remove', owned_game_id=c.owned_game_id) }}"
+                onsubmit="return confirm('Remove {{ c.name|e }} from your library?')">
+            <button class="btn ghost sm">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card pad"><p class="sub">Your library is empty. Open a game in the catalog and press "Add to my library".</p></div>
+  {% endif %}
+</div></section>
+{% endblock %}
