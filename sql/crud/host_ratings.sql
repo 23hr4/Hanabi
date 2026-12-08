@@ -10,6 +10,8 @@
 --   * the rater has at least one checked-in seat in that night
 -- If 0 rows come back, the user is not eligible.
 -- If it raises a UNIQUE violation, the user already rated this night.
+-- The same rules are also enforced by the trigger trg_check_host_rating
+-- (sql/schema/12_host_ratings.sql), so a direct INSERT can't skip them.
 INSERT INTO host_ratings (night_id, rater_id, stars, comment)
 SELECT n.night_id, %s, %s, %s
 FROM game_nights n
@@ -21,7 +23,9 @@ WHERE n.night_id = %s
         FROM session_seats ss
         JOIN game_sessions gs ON gs.session_id = ss.session_id
         WHERE gs.night_id = n.night_id
+          AND gs.status <> 'cancelled'
           AND ss.user_id = %s
+          AND ss.status = 'reserved'
           AND ss.attendance = 'checked_in'
   )
 RETURNING rating_id;
