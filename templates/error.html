@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top error-card">
+    <span class="kicker">Error {{ code }}</span>
+    <h2 class="page-title">{{ title }}</h2>
+    <p class="sub">{{ text }}</p>
+    <div class="cta" style="margin-top:18px">
+      <a class="btn" href="{{ url_for('main.home') }}">Back to home</a>
+      <a class="btn ghost" href="{{ url_for('catalog.games') }}">Browse games</a>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
