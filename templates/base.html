@@ -14,9 +14,10 @@
   <a class="logo" href="{{ url_for('main.home') }}">Hanabi <span class="suits"><i style="--c:var(--red)"></i><i style="--c:var(--yellow)"></i><i style="--c:var(--green)"></i><i style="--c:var(--blue)"></i><i style="--c:var(--white)"></i></span></a>
   {% set ep = request.endpoint or '' %}
   <a class="l {{ 'on' if ep.startswith('nights') }}" href="{{ url_for('nights.list_nights') }}">Game Nights</a>
-  <a class="l {{ 'on' if ep.startswith('catalog') }}" href="{{ url_for('catalog.games') }}">Catalog</a>
+  <a class="l {{ 'on' if ep.startswith('catalog') and ep != 'catalog.library' }}" href="{{ url_for('catalog.games') }}">Catalog</a>
   <a class="l {{ 'on' if ep.startswith('results') }}" href="{{ url_for('results.leaderboard') }}">Leaderboard</a>
   <a class="l {{ 'on' if ep.startswith('users') }}" href="{{ url_for('users.profile') }}">Profile</a>
+  {% if g.user %}<a class="l {{ 'on' if ep == 'catalog.library' }}" href="{{ url_for('catalog.library') }}">My library</a>{% endif %}
 
   {# ponytail: temporary user switcher (debug mode only) until real login exists #}
   {% if dev_users %}
