@@ -2,18 +2,18 @@
 
 What seed_users() creates
 * 5 admin demo accounts, one per team member: user_id 1..5.
-* 200 members from Faker: ages 18-60, gender and experience
-  roughly balanced, 45 of them with hosting_enabled (50 hosts in total).
+* 1000 members from Faker: ages 18-60, gender and experience
+  roughly balanced, 195 of them with hosting_enabled (200 hosts in total).
 * Every account has the password  hanabi123  stored only as a bcrypt hash.
   (The hash is computed once and reused, bc bcrypt is slow on purpose and
-  hashing 205 times would make init_db.py take about a minute. The real /register
+  hashing 1005 times would make init_db.py take several minutes. The real /register
   page hashes each password with its own salt.)
 * created_at is between June and November 2024, before the first game night,
   so nobody joins a night before their account exists.
 * Everyone is 'active' and the streak columns stay 0; the streaks are filled in
   at the end of seeding, once nights and check-ins exist.
 
-Faker and random are seeded in seed.py, so everyone gets the same 205 users.
+Faker and random are seeded in seed.py, so everyone gets the same 1005 users.
 """
 import random
 from datetime import date, datetime, timedelta
@@ -23,8 +23,8 @@ from faker import Faker
 
 DEMO_PASSWORD = "hanabi123"
 TODAY = date(2026, 12, 1)  # fixed
-N_MEMBERS = 200
-N_MEMBER_HOSTS = 45        # + 5 admins = 50 hosting_enabled users
+N_MEMBERS = 1000
+N_MEMBER_HOSTS = 195       # + 5 admins = 200 hosting_enabled users
 
 # username, full name, gender
 ADMINS = [
