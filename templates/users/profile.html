@@ -12,6 +12,7 @@
         <h2 class="page-title">{{ user.full_name }}</h2>
         <p class="sub">@{{ user.username }} · member since {{ user.created_at.strftime('%B %Y') }}</p>
       </div>
+      {% if is_me %}<a class="btn ghost sm pf-edit" href="{{ url_for('users.edit_profile') }}">Edit profile</a>{% endif %}
     </div>
     {% if user.bio %}<p style="margin-top:14px">{{ user.bio }}</p>{% endif %}
 

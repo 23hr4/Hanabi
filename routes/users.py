@@ -46,6 +46,34 @@ def safe_next(target):
     return url_for("main.home")
 
 
+# ---------- form checks shared by register and profile edit (NFR-05, NFR-06) ----------
+
+RESERVED_USERNAMES = {"edit"}         # /profile/edit would hide the profile of a user called "edit"
+PHOTO_URL_RE = re.compile(r"^https?://\S+$")
+
+
+def check_new_password(password, password2, errs, key="password", key2="password2"):
+    if len(password) < 8:
+        errs[key] = "At least 8 characters."
+    elif len(password.encode()) > 72:     # bcrypt only accepts up to 72 bytes
+        errs[key] = "At most 72 characters."
+    if password != password2:
+        errs[key2] = "Passwords do not match."
+
+
+def parse_birth_date(raw, errs):
+    """Returns a date, or None and puts an error into errs."""
+    try:
+        birth_date = date.fromisoformat(raw)
+    except ValueError:
+        errs["birth_date"] = "Enter your birth date."
+        return None
+    if not date(1900, 1, 1) < birth_date < date.today():
+        errs["birth_date"] = "Enter a real birth date."
+        return None
+    return birth_date
+
+
 # ---------- register (FR-01) ----------
 
 @bp.route("/register", methods=["GET", "POST"])
@@ -71,20 +99,12 @@ def register():
             errs["email"] = "Enter a valid e-mail address."
         if not USERNAME_RE.match(username):
             errs["username"] = "3–50 characters: letters, numbers, _ or ."
+        elif username.lower() in RESERVED_USERNAMES:
+            errs["username"] = "This username is taken."
         if not 2 <= len(full_name) <= 100:
             errs["full_name"] = "Enter your full name (2–100 characters)."
-        if len(password) < 8:
-            errs["password"] = "At least 8 characters."
-        elif len(password.encode()) > 72:  # bcrypt only accepts up to 72 bytes
-            errs["password"] = "At most 72 characters."
-        if password != password2:
-            errs["password2"] = "Passwords do not match."
-        try:
-            birth_date = date.fromisoformat(birth_raw)
-            if not date(1900, 1, 1) < birth_date < date.today():
-                errs["birth_date"] = "Enter a real birth date."
-        except ValueError:
-            errs["birth_date"] = "Enter your birth date."
+        check_new_password(password, password2, errs)
+        birth_date = parse_birth_date(birth_raw, errs)
         if gender not in GENDERS:
             errs["gender"] = "Choose one."
         if experience not in EXPERIENCE_LEVELS:
@@ -161,6 +181,79 @@ def logout():
 def profile():
     """The navbar's Profile link: go to my own profile."""
     return redirect(url_for("users.view_profile", username=g.user["username"]))
+
+
+@bp.route("/profile/edit", methods=["GET", "POST"])
+@login_required
+def edit_profile():
+    """Edit my own profile (FR-01) and change my password.
+    Always the logged-in user's row: user_id comes from the session, never from the form,
+    so nobody can edit someone else's profile. Two forms on one page, told apart by 'action'."""
+    uid = g.user["user_id"]
+    me = query(
+        """SELECT username, full_name, photo_url, bio, birth_date, gender, experience_level,
+                  hosting_enabled, password_hash
+           FROM users WHERE user_id = %s""",
+        (uid,), one=True,
+    )
+    form = {k: ("" if v is None else v) for k, v in me.items() if k != "password_hash"}
+    errs, pw_errs = {}, {}
+    action = request.form.get("action")
+
+    if request.method == "POST" and action == "profile":
+        form = request.form.to_dict()
+        full_name = form.get("full_name", "").strip()
+        photo_url = form.get("photo_url", "").strip() or None
+        bio = form.get("bio", "").strip() or None
+        experience = form.get("experience_level", "")
+        gender = form.get("gender", "")
+        hosting = form.get("hosting_enabled") == "on"
+        form["hosting_enabled"] = hosting
+
+        if not 2 <= len(full_name) <= 100:
+            errs["full_name"] = "Enter your full name (2–100 characters)."
+        if photo_url and (len(photo_url) > 500 or not PHOTO_URL_RE.match(photo_url)):
+            errs["photo_url"] = "Enter a link starting with http:// or https:// (max. 500 characters)."
+        if bio and len(bio) > 1000:
+            errs["bio"] = "At most 1000 characters."
+        if experience not in EXPERIENCE_LEVELS:
+            errs["experience_level"] = "Choose one."
+        if gender not in GENDERS:
+            errs["gender"] = "Choose one."
+        birth_date = parse_birth_date(form.get("birth_date", ""), errs)
+        if me["hosting_enabled"] and not hosting:
+            busy = query("""SELECT COUNT(*) AS n FROM game_nights
+                            WHERE host_id = %s AND status IN ('scheduled', 'ongoing')""", (uid,), one=True)
+            if busy["n"]:
+                errs["hosting_enabled"] = (f"You still host {busy['n']} upcoming night"
+                                           f"{'s' if busy['n'] != 1 else ''}. Cancel or finish them first.")
+
+        if not errs:
+            execute(
+                """UPDATE users
+                   SET full_name = %s, photo_url = %s, bio = %s, birth_date = %s, gender = %s,
+                       experience_level = %s, hosting_enabled = %s
+                   WHERE user_id = %s""",
+                (full_name, photo_url, bio, birth_date, gender, experience, hosting, uid),
+            )
+            flash("Your profile was saved.", "success")
+            return redirect(url_for("users.view_profile", username=me["username"]))
+
+    elif request.method == "POST" and action == "password":
+        current = request.form.get("current_password", "")
+        new = request.form.get("new_password", "")
+        new2 = request.form.get("new_password2", "")
+        if not bcrypt.checkpw(current.encode()[:72], me["password_hash"].encode()):
+            pw_errs["current_password"] = "Your current password is wrong."
+        check_new_password(new, new2, pw_errs, key="new_password", key2="new_password2")
+        if not pw_errs:
+            new_hash = bcrypt.hashpw(new.encode(), bcrypt.gensalt()).decode()
+            execute("UPDATE users SET password_hash = %s WHERE user_id = %s", (new_hash, uid))
+            flash("Your password was changed.", "success")
+            return redirect(url_for("users.edit_profile"))
+
+    return render_template("users/edit_profile.html", form=form, errs=errs, pw_errs=pw_errs,
+                           genders=GENDERS, levels=EXPERIENCE_LEVELS)
 
 
 @bp.route("/profile/<username>")
