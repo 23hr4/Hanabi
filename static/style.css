@@ -235,3 +235,10 @@ a.game-link:hover .game { transform: translateY(-2px); }
 .game-head { display: flex; gap: 18px; align-items: center; }
 .thumb-lg { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 .catalog > * { min-width: 0; }
+
+/* ================= USERS (Şevval) ================= */
+.auth { max-width: 560px; margin: 0 auto; }
+.field.bad select { border-color: var(--vermilion); }
+a.link { color: var(--gold); }
+a.link:hover { text-decoration: underline; }
+nav.top form.logout { display: flex; }

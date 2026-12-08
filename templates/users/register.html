@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% macro field(name, label, type="text", wide=false, auto="") %}
+  <div class="field {{ 'wide' if wide }} {{ 'bad' if errs[name] }}">
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+           {% if type != 'password' %}value="{{ form.get(name, '') }}"{% endif %}
+           {% if auto %}autocomplete="{{ auto }}"{% endif %} required>
+    {% if errs[name] %}<div class="err">{{ errs[name] }}</div>{% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top auth">
+    <span class="kicker">Join the community</span>
+    <h2 class="page-title">Create an account</h2>
+    <p class="sub">Already a member? <a class="link" href="{{ url_for('users.login') }}">Log in</a></p>
+
+    <form class="form" method="post" novalidate>
+      {{ field("full_name", "Full name", wide=true, auto="name") }}
+      {{ field("username", "Username", auto="username") }}
+      {{ field("email", "E-mail", type="email", auto="email") }}
+      {{ field("password", "Password (min. 8 characters)", type="password", auto="new-password") }}
+      {{ field("password2", "Repeat password", type="password", auto="new-password") }}
+      {{ field("birth_date", "Birth date", type="date", auto="bday") }}
+
+      <div class="field {{ 'bad' if errs.gender }}">
+        <label for="gender">Gender</label>
+        <select id="gender" name="gender" required>
+          <option value="">Choose…</option>
+          {% for g_ in genders %}<option value="{{ g_ }}" {{ 'selected' if form.gender == g_ }}>{{ g_|capitalize }}</option>{% endfor %}
+        </select>
+        {% if errs.gender %}<div class="err">{{ errs.gender }}</div>{% endif %}
+      </div>
+
+      <div class="field wide {{ 'bad' if errs.experience_level }}">
+        <label for="experience_level">Board game experience</label>
+        <select id="experience_level" name="experience_level">
+          {% for lv in levels %}<option value="{{ lv }}" {{ 'selected' if form.get('experience_level', 'beginner') == lv }}>{{ lv|capitalize }}</option>{% endfor %}
+        </select>
+        {% if errs.experience_level %}<div class="err">{{ errs.experience_level }}</div>{% endif %}
+      </div>
+
+      <p class="sub wide">Birth date and gender are private. They are only used to check game night conditions and never shown on your profile.</p>
+      <div class="wide"><button class="btn">Create account</button></div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}

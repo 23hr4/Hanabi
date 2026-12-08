@@ -14,6 +14,7 @@ import psycopg2
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from db import execute, query
+from routes.users import login_required
 
 bp = Blueprint("catalog", __name__)
 
@@ -113,7 +114,7 @@ def _is_host():
 
 
 def _require_host():
-    # ponytail: swap for @login_required once Şevval's login is merged; hosting check stays here
+    # @login_required on the route sends guests to /login; this only checks hosting (403)
     if not _is_host():
         abort(403)
 
@@ -132,6 +133,7 @@ def _form_condition_notes():
 
 
 @bp.route("/library")
+@login_required
 def library():
     _require_host()
     copies = query(
@@ -148,6 +150,7 @@ def library():
 
 
 @bp.route("/library/add", methods=["POST"])
+@login_required
 def library_add():
     """C: add a catalog game to my library. Re-adding a removed copy re-activates it."""
     _require_host()
@@ -170,6 +173,7 @@ def library_add():
 
 
 @bp.route("/library/<int:owned_game_id>/edit", methods=["POST"])
+@login_required
 def library_edit(owned_game_id):
     """U: change condition / notes. owner_id in WHERE: you can only edit your own copy."""
     _require_host()
@@ -189,6 +193,7 @@ def library_edit(owned_game_id):
 
 
 @bp.route("/library/<int:owned_game_id>/remove", methods=["POST"])
+@login_required
 def library_remove(owned_game_id):
     """D: delete the copy; if it was played in a session the FK (ON DELETE RESTRICT on
     game_sessions) blocks it, so we only hide it (is_active = FALSE) and history stays valid."""

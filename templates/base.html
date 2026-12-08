@@ -18,8 +18,14 @@
   <a class="l {{ 'on' if ep.startswith('results') }}" href="{{ url_for('results.leaderboard') }}">Leaderboard</a>
   <a class="l {{ 'on' if ep.startswith('users') }}" href="{{ url_for('users.profile') }}">Profile</a>
   {% if g.user %}<a class="l {{ 'on' if ep == 'catalog.library' }}" href="{{ url_for('catalog.library') }}">My library</a>{% endif %}
+  {% if g.user %}
+  <form class="logout" method="post" action="{{ url_for('users.logout') }}"><button class="btn ghost sm" title="Logged in as {{ g.user.username }}">Log out</button></form>
+  {% else %}
+  <a class="l {{ 'on' if ep == 'users.login' }}" href="{{ url_for('users.login') }}">Log in</a>
+  <a class="btn sm" href="{{ url_for('users.register') }}">Register</a>
+  {% endif %}
 
-  {# ponytail: temporary user switcher (debug mode only) until real login exists #}
+  {# ponytail: quick user switcher for testing, debug mode only; real login is /login #}
   {% if dev_users %}
   <form class="dev" method="post" action="{{ url_for('dev_login_as') }}">
     <select name="user_id" onchange="this.form.submit()" title="Temporary: act as this user">
