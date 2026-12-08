@@ -1,5 +1,5 @@
 """
-Seed data for host_ratings (~300 rows).
+Seed data for host_ratings (up to 3000 rows; fewer if there are not enough eligible pairs).
 
   - only for completed nights
   - only raters with at least one checked-in seat in that night
@@ -12,7 +12,7 @@ Uses a fixed random seed so everyone gets the same data.
 import random
 from datetime import timedelta
 
-TARGET_COUNT = 300
+TARGET_COUNT = 3000
 
 COMMENTS_GOOD = [
     "Harika bir geceydi, kesinlikle tekrar gelirim.",
