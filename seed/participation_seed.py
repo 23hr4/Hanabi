@@ -64,7 +64,7 @@ def seed_participants(cur):
             and _meets_night_conditions(user, night)
         ]
         # Leave one place for the host.
-        guest_count = min(random.randint(1, 5), night["capacity"] - 1, len(eligible))
+        guest_count = min(random.randint(8, 18), night["capacity"] - 1, len(eligible))
         guests = random.sample(eligible, guest_count)
         joined_guests = []
         for user in guests:
@@ -98,16 +98,18 @@ def seed_seats(cur):
 
     cur.execute("""
         SELECT s.session_id, s.night_id, s.starts_at, s.est_end_at, s.capacity,
-               n.host_id, n.status AS night_status
+               n.host_id, n.status AS night_status, g.min_players
         FROM game_sessions s
         JOIN game_nights n USING (night_id)
+        JOIN owned_games og ON og.owned_game_id = s.owned_game_id
+        JOIN games g ON g.game_id = og.game_id
         WHERE s.status <> 'cancelled' AND n.status <> 'cancelled'
         ORDER BY s.night_id, s.starts_at, s.session_id
     """)
     sessions = cur.fetchall()
 
     busy_until = {}
-    seat_count = 0
+    seat_count = skipped_sessions = 0
     for session in sessions:
         night_id = session["night_id"]
         starts_at = session["starts_at"]
@@ -117,15 +119,24 @@ def seed_seats(cur):
             if participant["joined_at"] <= starts_at
             and busy_until.get((night_id, participant["user_id"]), starts_at) <= starts_at
         ]
-        players = random.sample(available, min(session["capacity"], len(available)))
+        player_count = min(session["capacity"], len(available))
+        if player_count < session["min_players"]:
+            skipped_sessions += 1
+            continue
 
+        players = random.sample(available, player_count)
+        # Keep enough players to play even after no-shows.
+        no_shows_left = player_count - session["min_players"]
         for player in players:
             user_id = player["user_id"]
             attendance = "pending"
             checked_in_at = checked_in_by = None
             if session["night_status"] == "completed":
-                attendance = "checked_in" if random.random() < 0.9 else "no_show"
-                if attendance == "checked_in":
+                if no_shows_left > 0 and random.random() < 0.1:
+                    attendance = "no_show"
+                    no_shows_left -= 1
+                else:
+                    attendance = "checked_in"
                     checked_in_at = starts_at + timedelta(minutes=1)
                     checked_in_by = session["host_id"]
 
@@ -137,4 +148,4 @@ def seed_seats(cur):
             busy_until[(night_id, user_id)] = session["est_end_at"]
             seat_count += 1
 
-    print(f"      {seat_count} session seats")
+    print(f"      {seat_count} session seats ({skipped_sessions} sessions below the player minimum)")
