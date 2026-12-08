@@ -252,3 +252,9 @@ a.chip { text-decoration: none; color: inherit; }
 .field label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text); padding: 11px 0; }
 .field label.check input { width: auto; }
 .pf-head .pf-edit { margin-left: auto; }
+/* star picker: radios in reverse order so "this star and all before it" light up with ~ */
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+.star-input input { position: absolute; opacity: 0; width: 0; }
+.star-input label { font-size: 34px; line-height: 1; color: var(--line-soft); cursor: pointer; margin: 0; }
+.star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: var(--gold); }
+.star-input input:focus-visible + label { outline: 2px solid var(--gold); }

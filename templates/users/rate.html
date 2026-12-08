@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Rate the host{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <a class="btn ghost sm" href="{{ url_for('users.view_profile', username=g.user.username) }}">← My profile</a>
+
+  <div class="card pad gold-top auth" style="margin-top:18px">
+    <span class="kicker">{{ night.starts_at.strftime('%d %b %Y') }}</span>
+    <h2 class="page-title">{{ night.title }}</h2>
+    <p class="sub">Hosted by <a class="link" href="{{ url_for('users.view_profile', username=night.host_username) }}">@{{ night.host_username }}</a></p>
+
+    {% if blocked %}
+      <p class="flash error" style="margin-top:16px">{{ blocked }}</p>
+    {% else %}
+    <form class="form" method="post" novalidate>
+      <div class="field wide {{ 'bad' if errs.stars }}">
+        <label>{{ 'Your rating' if mine else 'How was the host?' }}</label>
+        <div class="star-input">
+          {% for s in [5, 4, 3, 2, 1] %}
+          <input type="radio" id="s{{ s }}" name="stars" value="{{ s }}" {{ 'checked' if form.get('stars')|string == s|string }}>
+          <label for="s{{ s }}" title="{{ s }} star{{ 's' if s != 1 }}">★</label>
+          {% endfor %}
+        </div>
+        {% if errs.stars %}<div class="err">{{ errs.stars }}</div>{% endif %}
+      </div>
+      <div class="field wide {{ 'bad' if errs.comment }}">
+        <label for="comment">Comment (optional)</label>
+        <textarea id="comment" name="comment" rows="3" maxlength="500">{{ form.get('comment') or '' }}</textarea>
+        {% if errs.comment %}<div class="err">{{ errs.comment }}</div>{% endif %}
+      </div>
+      <div class="wide"><button class="btn">{{ 'Update rating' if mine else 'Rate host' }}</button></div>
+    </form>
+
+    {% if mine %}
+    <form method="post" action="{{ url_for('users.delete_rating', night_id=night.night_id) }}" style="margin-top:12px"
+          onsubmit="return confirm('Delete your rating?')">
+      <button class="btn ghost sm">Delete my rating</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}

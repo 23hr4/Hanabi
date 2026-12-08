@@ -344,5 +344,117 @@ def view_profile(username):
         host = dict(rating=rating, counts=night_counts, nights=nights, games=games, ratings=ratings)
 
     is_me = g.user is not None and g.user["user_id"] == uid
+    to_rate = []
+    if is_me:
+        # completed nights I checked in to and did not host, with my rating if I gave one (FR-04)
+        to_rate = query(
+            f"""SELECT n.night_id, n.title, n.starts_at, h.username AS host_username,
+                       r.rating_id, r.stars
+                FROM game_nights n
+                JOIN users h ON h.user_id = n.host_id
+                LEFT JOIN host_ratings r ON r.night_id = n.night_id AND r.rater_id = %s
+                WHERE n.status = 'completed' AND n.host_id <> %s AND {CHECKED_IN_SQL}
+                ORDER BY n.starts_at DESC
+                LIMIT 10""",
+            (uid, uid, uid),
+        )
     return render_template("users/profile.html", user=user, tab=tab, stats=stats, recent=recent,
-                           host=host, is_me=is_me)
+                           host=host, is_me=is_me, to_rate=to_rate)
+
+
+# ---------- host ratings: give / edit / delete (FR-04) ----------
+# The same rules are enforced by the trigger trg_check_host_rating in the database.
+
+# "the user (%s) has a checked-in seat, not cancelled, in a session of night n that was not cancelled"
+CHECKED_IN_SQL = """EXISTS (
+        SELECT 1 FROM session_seats ss
+        JOIN game_sessions gs ON gs.session_id = ss.session_id
+        WHERE gs.night_id = n.night_id AND gs.status <> 'cancelled'
+          AND ss.user_id = %s AND ss.status = 'reserved' AND ss.attendance = 'checked_in')"""
+
+
+def _night_for_rating(night_id, uid):
+    """The night with its host, or 404. Also says why this user may not rate it (None = allowed)."""
+    night = query(
+        f"""SELECT n.night_id, n.title, n.starts_at, n.status, n.host_id, h.username AS host_username,
+                   {CHECKED_IN_SQL} AS checked_in
+            FROM game_nights n JOIN users h ON h.user_id = n.host_id
+            WHERE n.night_id = %s""",
+        (uid, night_id), one=True,
+    )
+    if night is None:
+        abort(404)
+    if night["host_id"] == uid:
+        reason = "You hosted this night, so you can't rate it."
+    elif night["status"] != "completed":
+        reason = "You can rate the host once the night is completed."
+    elif not night["checked_in"]:
+        reason = "Only players who were checked in at this night can rate its host."
+    else:
+        reason = None
+    return night, reason
+
+
+@bp.route("/nights/<int:night_id>/rate", methods=["GET", "POST"])
+@login_required
+def rate_host(night_id):
+    """Give my rating (INSERT) or change it (UPDATE): one rating per night and rater."""
+    uid = g.user["user_id"]
+    night, reason = _night_for_rating(night_id, uid)
+    if reason:
+        return render_template("users/rate.html", night=night, blocked=reason, mine=None, form={}, errs={}), 403
+
+    mine = query("SELECT rating_id, stars, comment FROM host_ratings WHERE night_id = %s AND rater_id = %s",
+                 (night_id, uid), one=True)
+    form = dict(mine) if mine else {}
+    errs = {}
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        stars = request.form.get("stars", type=int)
+        comment = form.get("comment", "").strip() or None
+        if stars not in (1, 2, 3, 4, 5):
+            errs["stars"] = "Choose 1 to 5 stars."
+        if comment and len(comment) > 500:
+            errs["comment"] = "At most 500 characters."
+
+        if not errs:
+            try:
+                if mine:
+                    execute("""UPDATE host_ratings SET stars = %s, comment = %s, updated_at = CURRENT_TIMESTAMP
+                               WHERE rating_id = %s AND rater_id = %s""",
+                            (stars, comment, mine["rating_id"], uid))
+                    flash("Your rating was updated.", "success")
+                else:
+                    row = execute(
+                        f"""INSERT INTO host_ratings (night_id, rater_id, stars, comment)
+                            SELECT n.night_id, %s, %s, %s
+                            FROM game_nights n
+                            WHERE n.night_id = %s AND n.status = 'completed' AND n.host_id <> %s
+                              AND {CHECKED_IN_SQL}
+                            RETURNING rating_id""",
+                        (uid, stars, comment, night_id, uid, uid),
+                    )
+                    if row is None:       # no longer allowed (e.g. the night changed meanwhile)
+                        abort(403)
+                    flash("Thanks! Your rating was saved.", "success")
+            except errors.UniqueViolation:            # rated in another tab a moment ago
+                flash("You already rated this night; you can edit your rating here.", "error")
+                return redirect(url_for("users.rate_host", night_id=night_id))
+            except errors.RaiseException:             # the trigger said no
+                abort(403)
+            return redirect(url_for("users.view_profile", username=g.user["username"]))
+
+    return render_template("users/rate.html", night=night, blocked=None, mine=mine, form=form, errs=errs)
+
+
+@bp.route("/nights/<int:night_id>/rate/delete", methods=["POST"])
+@login_required
+def delete_rating(night_id):
+    """Delete my rating of this night. rater_id in WHERE: only my own rating can be deleted."""
+    row = execute("DELETE FROM host_ratings WHERE night_id = %s AND rater_id = %s RETURNING rating_id",
+                  (night_id, g.user["user_id"]))
+    if row is None:
+        abort(404)
+    flash("Your rating was deleted.", "success")
+    return redirect(url_for("users.view_profile", username=g.user["username"]))

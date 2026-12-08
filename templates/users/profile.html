@@ -63,6 +63,27 @@
     </div>
   </div>
 
+  {% if is_me %}
+  <div class="card pad" style="margin-top:22px">
+    <h4>Rate your hosts</h4>
+    <p class="sub">Completed nights you played at. You can rate each host once and change or delete it later.</p>
+    {% if to_rate %}
+    <table class="tbl" style="margin-top:10px">
+      <tr><th>Date</th><th>Night</th><th>Host</th><th>Your rating</th><th></th></tr>
+      {% for n in to_rate %}
+      <tr>
+        <td>{{ n.starts_at.strftime('%d %b %Y') }}</td>
+        <td>{{ n.title }}</td>
+        <td><a href="{{ url_for('users.view_profile', username=n.host_username, tab='host') }}">@{{ n.host_username }}</a></td>
+        <td>{% if n.stars %}<span class="stars">{{ '★' * n.stars }}{{ '☆' * (5 - n.stars) }}</span>{% else %}<span class="sub">not rated</span>{% endif %}</td>
+        <td><a class="btn {{ 'ghost' if n.stars }} sm" href="{{ url_for('users.rate_host', night_id=n.night_id) }}">{{ 'Edit' if n.stars else 'Rate' }}</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="sub">Nothing to rate yet: play at a night and check in.</p>{% endif %}
+  </div>
+  {% endif %}
+
   {% else %}
   <div class="profile-grid" style="margin-top:22px">
     <div class="card pad">
