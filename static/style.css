@@ -225,3 +225,13 @@ nav.top .dev select { font-size: 12px; padding: 5px 8px; border-radius: var(--r-
 a.game-link { color: inherit; text-decoration: none; display: block; }
 a.game-link:hover .game { transform: translateY(-2px); }
 .error-card { max-width: 640px; margin: 40px auto; text-align: center; }
+/* catalog filters + BGG thumbnails */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters .field input, .filters .field select { min-width: 150px; }
+.filters .field input[name=q] { min-width: 240px; }
+.game .art .thumb { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; object-fit: cover;
+  transform: translate(-50%, -50%); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.25); }
+.game .meta.cats { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-head { display: flex; gap: 18px; align-items: center; }
+.thumb-lg { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; flex: none; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.catalog > * { min-width: 0; }

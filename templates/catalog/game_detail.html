@@ -7,9 +7,14 @@
 
   <div class="split" style="margin-top:18px">
     <div class="card pad gold-top">
-      <span class="kicker">{{ game.categories or 'Board game' }}</span>
-      <h2 class="page-title">{{ game.name }}{% if game.release_year %} <span class="sub">({{ game.release_year }})</span>{% endif %}</h2>
-      {% if game.publisher %}<p class="sub">{{ game.publisher }}</p>{% endif %}
+      <div class="game-head">
+        {% if game.image_url %}<img class="thumb-lg" src="{{ game.image_url }}" alt="{{ game.name }} box" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        <div>
+          <span class="kicker">{{ game.categories or 'Board game' }}</span>
+          <h2 class="page-title">{{ game.name }}{% if game.release_year %} <span class="sub">({{ game.release_year }})</span>{% endif %}</h2>
+          {% if game.publisher %}<p class="sub">{{ game.publisher }}</p>{% endif %}
+        </div>
+      </div>
       <div class="stats" style="margin-top:14px;grid-template-columns:repeat(4,1fr)">
         <div class="stat"><b>{{ game.min_players }}–{{ game.max_players }}</b><span>players</span></div>
         <div class="stat"><b>~{{ game.avg_play_time_min }}</b><span>minutes</span></div>
@@ -17,6 +22,7 @@
         {% if game.min_age %}<div class="stat"><b>{{ game.min_age }}+</b><span>age</span></div>{% endif %}
       </div>
       {% if game.description %}<p style="margin-top:14px">{{ game.description }}</p>{% endif %}
+      {% if game.bgg_id %}<p class="sub" style="margin-top:8px"><a href="https://boardgamegeek.com/boardgame/{{ game.bgg_id }}" target="_blank" rel="noopener">View on BoardGameGeek ↗</a> · data and picture: BoardGameGeek</p>{% endif %}
 
       {% if can_own %}
         <div style="margin-top:20px">
