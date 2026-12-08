@@ -58,6 +58,8 @@ def seed_host_ratings(cur):
         JOIN game_sessions gs ON gs.night_id = n.night_id
         JOIN session_seats ss ON ss.session_id = gs.session_id
         WHERE n.status = 'completed'
+          AND gs.status <> 'cancelled'
+          AND ss.status = 'reserved'
           AND ss.attendance = 'checked_in'
           AND ss.user_id <> n.host_id
         ORDER BY n.night_id, rater_id

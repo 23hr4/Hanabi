@@ -1,5 +1,5 @@
 -- Q-06: Host profile summary and top-rated hosts 
--- Hosts with at least %s ratings, best average first 
+-- Hosts with at least given number of ratings, best average first 
 SELECT u.user_id,
        u.username,
        ROUND(AVG(r.stars), 2)       AS avg_stars,
