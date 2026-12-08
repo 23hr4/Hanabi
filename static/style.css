@@ -242,3 +242,8 @@ a.game-link:hover .game { transform: translateY(-2px); }
 a.link { color: var(--gold); }
 a.link:hover { text-decoration: underline; }
 nav.top form.logout { display: flex; }
+.pf-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.seg.tabs { margin: 18px 0 0; }
+.seg.tabs a { padding: 8px 20px; border-radius: var(--r-btn); font-size: 14px; font-weight: 700; color: var(--muted); text-decoration: none; }
+.seg.tabs a.on { background: var(--primary); color: var(--on-primary); }
+a.chip { text-decoration: none; color: inherit; }

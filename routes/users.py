@@ -2,14 +2,23 @@
 import re
 from datetime import date
 from functools import wraps
+from pathlib import Path
 
 import bcrypt
-from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
 from psycopg2 import errors
 
 from db import execute, query
 
 bp = Blueprint("users", __name__)
+
+SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
+# Q-06 from its .sql file, without the "--" comment lines and the final ";" so it can be
+# used as a subquery. It is our own fixed SQL; user values still only go in through %s.
+Q06_TOP_HOSTS = "\n".join(
+    line for line in (SQL_DIR / "q06_top_hosts.sql").read_text(encoding="utf-8").splitlines()
+    if not line.lstrip().startswith("--")
+).strip().rstrip(";")
 
 GENDERS = ("female", "male", "other")
 EXPERIENCE_LEVELS = ("beginner", "intermediate", "expert")
@@ -145,9 +154,102 @@ def logout():
     return redirect(url_for("main.home"))
 
 
-# ---------- profile (step 2) ----------
+# ---------- profile (FR-02, NFR-02) ----------
 
 @bp.route("/profile")
+@login_required
 def profile():
-    # placeholder page – replace with the real one
-    return render_template("coming_soon.html", title="Profile", owner="Şevval")
+    """The navbar's Profile link: go to my own profile."""
+    return redirect(url_for("users.view_profile", username=g.user["username"]))
+
+
+@bp.route("/profile/<username>")
+def view_profile(username):
+    """Public profile: Player tab for everyone, Host tab if hosting is enabled.
+    Never shows e-mail, birth date or gender (NFR-02).
+    Counts leave out cancelled nights and sessions (TA note 8)."""
+    user = query(
+        """SELECT user_id, username, full_name, photo_url, bio, experience_level,
+                  hosting_enabled, current_streak, longest_streak, last_attended_on, created_at
+           FROM users
+           WHERE username = %s AND account_status = 'active'""",
+        (username,), one=True,
+    )
+    if user is None:
+        abort(404)
+    uid = user["user_id"]
+    tab = "host" if request.args.get("tab") == "host" and user["hosting_enabled"] else "player"
+
+    # Player tab: only results of finalized sessions in nights that were not cancelled
+    stats = query(
+        """SELECT COALESCE(SUM(r.points_awarded), 0)  AS points,
+                  COUNT(*)                            AS played,
+                  COUNT(*) FILTER (WHERE r.is_winner) AS wins,
+                  COUNT(DISTINCT s.night_id)          AS nights
+           FROM session_results r
+           JOIN session_seats ss ON ss.session_id = r.session_id AND ss.user_id = r.user_id
+           JOIN game_sessions s  ON s.session_id = r.session_id
+           JOIN game_nights n    ON n.night_id = s.night_id
+           WHERE r.user_id = %s
+             AND ss.status = 'reserved' AND ss.attendance = 'checked_in'
+             AND s.status = 'finalized'
+             AND n.status <> 'cancelled'""",
+        (uid,), one=True,
+    )
+    recent = query(
+        """SELECT n.starts_at, ga.game_id, ga.name AS game, r.score, r.final_rank, r.is_winner, r.points_awarded
+           FROM session_results r
+           JOIN game_sessions s ON s.session_id = r.session_id
+           JOIN game_nights n   ON n.night_id = s.night_id
+           JOIN owned_games og  ON og.owned_game_id = s.owned_game_id
+           JOIN games ga        ON ga.game_id = og.game_id
+           WHERE r.user_id = %s AND s.status = 'finalized' AND n.status <> 'cancelled'
+           ORDER BY s.starts_at DESC
+           LIMIT 5""",
+        (uid,),
+    )
+
+    host = None
+    if user["hosting_enabled"]:
+        # Q-06 for this one host: at least 1 rating, no LIMIT (LIMIT NULL = all rows)
+        rating = query(f"SELECT * FROM ({Q06_TOP_HOSTS}) q06 WHERE q06.user_id = %s", (1, None, uid), one=True)
+        night_counts = query(
+            """SELECT COUNT(*) FILTER (WHERE status <> 'cancelled') AS hosted,
+                      COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+                      COUNT(*) FILTER (WHERE status IN ('scheduled', 'ongoing')) AS upcoming
+               FROM game_nights WHERE host_id = %s""",
+            (uid,), one=True,
+        )
+        nights = query(
+            """SELECT n.night_id, n.title, n.city, n.starts_at, n.status, n.capacity,
+                      (SELECT COUNT(*) FROM night_participants p
+                       WHERE p.night_id = n.night_id AND p.status = 'joined') AS joined
+               FROM game_nights n
+               WHERE n.host_id = %s AND n.status <> 'cancelled'
+               ORDER BY n.starts_at DESC
+               LIMIT 8""",
+            (uid,),
+        )
+        games = query(
+            """SELECT ga.game_id, ga.name, og.condition
+               FROM owned_games og JOIN games ga ON ga.game_id = og.game_id
+               WHERE og.owner_id = %s AND og.is_active
+               ORDER BY ga.name""",
+            (uid,),
+        )
+        ratings = query(
+            """SELECT r.stars, r.comment, r.created_at, r.updated_at,
+                      u.username AS rater_username, n.title AS night_title
+               FROM host_ratings r
+               JOIN game_nights n ON n.night_id = r.night_id
+               JOIN users u       ON u.user_id  = r.rater_id
+               WHERE n.host_id = %s
+               ORDER BY r.created_at DESC
+               LIMIT 10""",
+            (uid,),
+        )
+        host = dict(rating=rating, counts=night_counts, nights=nights, games=games, ratings=ratings)
+
+    is_me = g.user is not None and g.user["user_id"] == uid
+    return render_template("users/profile.html", user=user, tab=tab, stats=stats, recent=recent,
+                           host=host, is_me=is_me)
