@@ -1,7 +1,7 @@
 """Hanabi – Flask application entry point. Start with:  flask run"""
 import os
 
-from flask import Flask, g, redirect, request, session
+from flask import Flask, g, redirect, render_template, request, session
 
 from db import close_db, query
 from routes.catalog import bp as catalog_bp
@@ -17,6 +17,19 @@ app.teardown_appcontext(close_db)
 
 for bp in (main_bp, catalog_bp, users_bp, nights_bp, participation_bp, results_bp):
     app.register_blueprint(bp)
+
+ERRORS = {
+    403: ("Not allowed", "You don't have permission to do this. Log in with the right account and try again."),
+    404: ("Page not found", "This page or record doesn't exist. It may have been removed, or the link is wrong."),
+}
+
+
+@app.errorhandler(403)
+@app.errorhandler(404)
+def error_page(e):
+    """Hanabi-styled pages for abort(403) / abort(404) and unknown URLs."""
+    title, text = ERRORS[e.code]
+    return render_template("error.html", code=e.code, title=title, text=text), e.code
 
 
 def table_exists(name):

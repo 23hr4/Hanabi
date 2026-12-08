@@ -12,8 +12,24 @@
   </div>
   <p class="sub" style="margin-bottom:18px">{{ total }} game{{ 's' if total != 1 }}{{ ' matching “' ~ q ~ '”' if q }} · longer games, bigger fireworks: points scale with play time.</p>
 
+  {% if trending %}
+  <div class="card pad gold-top" style="margin-bottom:22px">
+    <h4>Trending · last 90 days</h4>
+    <p class="sub">Most played games and categories in finished sessions.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+      {% for t in trending %}<a class="chip" style="--c:var({{ colors[t.game_id % 5] }})" href="{{ url_for('catalog.game_detail', game_id=t.game_id) }}">{{ loop.index }}. {{ t.name }} · {{ t.sessions_played }} sessions</a>{% endfor %}
+    </div>
+    {% if trending_categories %}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+      {% for c in trending_categories %}<span class="chip">{{ c.name }} · {{ c.sessions_played }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <div class="catalog">
     {% for g in games %}
+    <a class="game-link" href="{{ url_for('catalog.game_detail', game_id=g.game_id) }}">
     <article class="card game" style="--c:var({{ colors[g.game_id % 5] }})">
       <div class="art"><span>{{ g.name[0] }}</span><div class="pts">{{ g.win_points }} pts</div></div>
       <div class="body">
@@ -22,6 +38,7 @@
         {% if g.categories %}<div class="meta">{{ g.categories }}</div>{% endif %}
       </div>
     </article>
+    </a>
     {% else %}
     <p class="sub">No games found.</p>
     {% endfor %}

@@ -1,16 +1,34 @@
-"""Game catalog and game libraries. Owner: Zehra Erdem · FR-05..FR-08"""
-from flask import Blueprint, render_template, request
+"""Game catalog and game libraries. Owner: Zehra Erdem · FR-05..FR-08
 
-from db import query
+Routes
+  GET  /games                         catalog: search + 20 per page + trending games/categories (Q-08)
+  GET  /games/<game_id>               game detail: categories, owners, top players (Q-02)
+  GET  /library                       my game library (hosts only)
+  POST /library/add                   add a catalog game to my library
+  POST /library/<owned_game_id>/edit  change condition / notes of my copy
+  POST /library/<owned_game_id>/remove  delete my copy, or hide it if it was already played
+"""
+from pathlib import Path
+
+import psycopg2
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+
+from db import execute, query
 
 bp = Blueprint("catalog", __name__)
 
 PER_PAGE = 20  # NFR-03
+CONDITIONS = ["new", "good", "worn", "incomplete"]   # same list as owned_games_condition_ck
+SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
+Q02_GAME_RANKING = (SQL_DIR / "q02_game_ranking.sql").read_text(encoding="utf-8")
+Q08_TRENDING = (SQL_DIR / "q08_trending.sql").read_text(encoding="utf-8")
+Q08_TRENDING_CATEGORIES = (SQL_DIR / "q08_trending_categories.sql").read_text(encoding="utf-8")
 
 
+# ---------------------------------------------------------------- catalog
 @bp.route("/games")
 def games():
-    """GET /games?q=cat&page=2  →  SELECT on games (+ categories), search by name, 20 per page."""
+    """GET /games?q=cat&page=2  →  search by name, 20 per page."""
     q = request.args.get("q", "").strip()
     page = max(request.args.get("page", 1, type=int), 1)
 
@@ -30,4 +48,145 @@ def games():
     )
     total = rows[0]["total"] if rows else 0
     pages = max((total + PER_PAGE - 1) // PER_PAGE, 1)
-    return render_template("catalog/games.html", games=rows, q=q, page=page, pages=pages, total=total)
+    trending = query(Q08_TRENDING, (5,)) if not q and page == 1 else []
+    trending_categories = query(Q08_TRENDING_CATEGORIES, (4,)) if trending else []
+    return render_template("catalog/games.html", games=rows, q=q, page=page, pages=pages, total=total,
+                           trending=trending, trending_categories=trending_categories)
+
+
+@bp.route("/games/<int:game_id>")
+def game_detail(game_id):
+    """One game: details, categories, who owns it (FR-08), top players (Q-02, FR-08)."""
+    game = query(
+        """SELECT g.*, ROUND(10 * g.point_weight) AS win_points,
+                  STRING_AGG(c.name, ', ' ORDER BY c.name) AS categories
+           FROM games g
+           LEFT JOIN game_categories gc ON gc.game_id = g.game_id
+           LEFT JOIN categories c ON c.category_id = gc.category_id
+           WHERE g.game_id = %s
+           GROUP BY g.game_id""",
+        (game_id,), one=True,
+    )
+    if game is None:
+        abort(404)
+
+    owners = query(
+        """SELECT u.username, og.condition
+           FROM owned_games og
+           JOIN users u ON u.user_id = og.owner_id
+           WHERE og.game_id = %s AND og.is_active AND u.account_status = 'active'
+           ORDER BY u.username""",
+        (game_id,),
+    )
+    ranking = query(Q02_GAME_RANKING, (game_id,))
+
+    mine = None
+    if g.user:
+        mine = query("SELECT owned_game_id, is_active FROM owned_games WHERE owner_id = %s AND game_id = %s",
+                     (g.user["user_id"], game_id), one=True)
+    return render_template("catalog/game_detail.html", game=game, owners=owners, ranking=ranking,
+                           mine=mine, can_own=_is_host(), conditions=CONDITIONS)
+
+
+# ---------------------------------------------------------------- library (FR-06)
+def _is_host():
+    if g.user is None:
+        return False
+    row = query("SELECT hosting_enabled FROM users WHERE user_id = %s AND account_status = 'active'",
+                (g.user["user_id"],), one=True)
+    return bool(row and row["hosting_enabled"])
+
+
+def _require_host():
+    # ponytail: swap for @login_required once Şevval's login is merged; hosting check stays here
+    if not _is_host():
+        abort(403)
+
+
+def _form_condition_notes():
+    """Server-side validation of the library form (NFR-05). Returns (condition, notes) or (None, None)."""
+    condition = request.form.get("condition", "good")
+    notes = request.form.get("notes", "").strip() or None
+    if condition not in CONDITIONS:
+        flash("Please choose a valid condition.", "error")
+        return None, None
+    if notes and len(notes) > 300:
+        flash("Notes can be at most 300 characters.", "error")
+        return None, None
+    return condition, notes
+
+
+@bp.route("/library")
+def library():
+    _require_host()
+    copies = query(
+        """SELECT og.owned_game_id, og.condition, og.notes, og.added_at,
+                  g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min,
+                  EXISTS (SELECT 1 FROM game_sessions gs WHERE gs.owned_game_id = og.owned_game_id) AS played
+           FROM owned_games og
+           JOIN games g ON g.game_id = og.game_id
+           WHERE og.owner_id = %s AND og.is_active
+           ORDER BY g.name""",
+        (g.user["user_id"],),
+    )
+    return render_template("catalog/library.html", copies=copies, conditions=CONDITIONS)
+
+
+@bp.route("/library/add", methods=["POST"])
+def library_add():
+    """C: add a catalog game to my library. Re-adding a removed copy re-activates it."""
+    _require_host()
+    game_id = request.form.get("game_id", type=int)
+    condition, notes = _form_condition_notes()
+    if game_id is None or condition is None:
+        return redirect(request.referrer or url_for("catalog.library"))
+    try:
+        execute(
+            """INSERT INTO owned_games (owner_id, game_id, condition, notes)
+               VALUES (%s, %s, %s, %s)
+               ON CONFLICT (owner_id, game_id)
+               DO UPDATE SET is_active = TRUE, condition = EXCLUDED.condition, notes = EXCLUDED.notes""",
+            (g.user["user_id"], game_id, condition, notes),
+        )
+    except psycopg2.errors.ForeignKeyViolation:      # game_id that is not in the catalog
+        abort(404)
+    flash("Added to your library.", "success")
+    return redirect(url_for("catalog.library"))
+
+
+@bp.route("/library/<int:owned_game_id>/edit", methods=["POST"])
+def library_edit(owned_game_id):
+    """U: change condition / notes. owner_id in WHERE: you can only edit your own copy."""
+    _require_host()
+    condition, notes = _form_condition_notes()
+    if condition is None:
+        return redirect(url_for("catalog.library"))
+    row = execute(
+        """UPDATE owned_games SET condition = %s, notes = %s
+           WHERE owned_game_id = %s AND owner_id = %s AND is_active
+           RETURNING owned_game_id""",
+        (condition, notes, owned_game_id, g.user["user_id"]),
+    )
+    if row is None:
+        abort(403)   # not your copy (or it doesn't exist)
+    flash("Saved.", "success")
+    return redirect(url_for("catalog.library"))
+
+
+@bp.route("/library/<int:owned_game_id>/remove", methods=["POST"])
+def library_remove(owned_game_id):
+    """D: delete the copy; if it was played in a session the FK (ON DELETE RESTRICT on
+    game_sessions) blocks it, so we only hide it (is_active = FALSE) and history stays valid."""
+    _require_host()
+    params = (owned_game_id, g.user["user_id"])
+    try:
+        row = execute("DELETE FROM owned_games WHERE owned_game_id = %s AND owner_id = %s RETURNING owned_game_id", params)
+        message = "Removed from your library."
+    except psycopg2.errors.ForeignKeyViolation:
+        row = execute("UPDATE owned_games SET is_active = FALSE WHERE owned_game_id = %s AND owner_id = %s "
+                      "RETURNING owned_game_id", params)
+        message = "This copy was played in past sessions, so it was hidden from your library instead of deleted."
+    if row is None:
+        abort(403)
+    flash(message, "success")
+    return redirect(url_for("catalog.library"))
