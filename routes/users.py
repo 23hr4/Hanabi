@@ -13,12 +13,17 @@ from db import execute, query
 bp = Blueprint("users", __name__)
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
-# Q-06 from its .sql file, without the "--" comment lines and the final ";" so it can be
-# used as a subquery. It is our own fixed SQL; user values still only go in through %s.
-Q06_TOP_HOSTS = "\n".join(
-    line for line in (SQL_DIR / "q06_top_hosts.sql").read_text(encoding="utf-8").splitlines()
-    if not line.lstrip().startswith("--")
-).strip().rstrip(";")
+
+
+def load_query(filename):
+    """A query from sql/queries/, without its "--" comment lines and the final ";", so it can be
+    used as a subquery. It is our own fixed SQL; user values still only go in through %s."""
+    lines = (SQL_DIR / filename).read_text(encoding="utf-8").splitlines()
+    return "\n".join(l for l in lines if not l.lstrip().startswith("--")).strip().rstrip(";")
+
+
+Q06_TOP_HOSTS = load_query("q06_top_hosts.sql")
+Q10_STREAKS = load_query("q10_streaks.sql")    # streaks are computed here, not stored (FR-03)
 
 GENDERS = ("female", "male", "other")
 EXPERIENCE_LEVELS = ("beginner", "intermediate", "expert")
@@ -263,7 +268,7 @@ def view_profile(username):
     Counts leave out cancelled nights and sessions (TA note 8)."""
     user = query(
         """SELECT user_id, username, full_name, photo_url, bio, experience_level,
-                  hosting_enabled, current_streak, longest_streak, last_attended_on, created_at
+                  hosting_enabled, created_at
            FROM users
            WHERE username = %s AND account_status = 'active'""",
         (username,), one=True,
@@ -301,6 +306,9 @@ def view_profile(username):
            LIMIT 5""",
         (uid,),
     )
+
+    # Q-10 for this one member: current/longest streak and last attended night (FR-03)
+    streak = query(f"SELECT * FROM ({Q10_STREAKS}) q10 WHERE q10.user_id = %s", (uid,), one=True)
 
     host = None
     if user["hosting_enabled"]:
@@ -358,7 +366,7 @@ def view_profile(username):
                 LIMIT 10""",
             (uid, uid, uid),
         )
-    return render_template("users/profile.html", user=user, tab=tab, stats=stats, recent=recent,
+    return render_template("users/profile.html", user=user, tab=tab, stats=stats, recent=recent, streak=streak,
                            host=host, is_me=is_me, to_rate=to_rate)
 
 

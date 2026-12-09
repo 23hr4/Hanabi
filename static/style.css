@@ -247,6 +247,9 @@ nav.top form.logout { display: flex; }
 .seg.tabs a { padding: 8px 20px; border-radius: var(--r-btn); font-size: 14px; font-weight: 700; color: var(--muted); text-decoration: none; }
 .seg.tabs a.on { background: var(--primary); color: var(--on-primary); }
 a.chip { text-decoration: none; color: inherit; }
+/* chip colours by class (c0..c4), so templates don't need Jinja inside style="" */
+.chip.c0 { --c: var(--red); } .chip.c1 { --c: var(--yellow); } .chip.c2 { --c: var(--green); }
+.chip.c3 { --c: var(--blue); } .chip.c4 { --c: var(--white); }
 .field textarea { width: 100%; padding: 11px 13px; border-radius: calc(var(--r) - 6px); border: 1px solid var(--line-soft); background: rgba(5,9,35,.6); color: inherit; font: inherit; resize: vertical; }
 .field.bad textarea, .field.bad input[type=checkbox] { border-color: var(--vermilion); outline-color: var(--vermilion); }
 .field label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text); padding: 11px 0; }

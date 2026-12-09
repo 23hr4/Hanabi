@@ -10,8 +10,7 @@ What seed_users() creates
   page hashes each password with its own salt.)
 * created_at is between June and November 2024, before the first game night,
   so nobody joins a night before their account exists.
-* Everyone is 'active' and the streak columns stay 0; the streaks are filled in
-  at the end of seeding, once nights and check-ins exist.
+* Everyone is 'active'. Streaks are not stored: Q-10 computes them from check-ins.
 
 Faker and random are seeded in seed.py, so everyone gets the same 205 users.
 """

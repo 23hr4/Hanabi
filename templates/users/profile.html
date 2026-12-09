@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ user.username }}{% endblock %}
 {% block content %}
-{% set colors = ['--red', '--yellow', '--green', '--blue', '--white'] %}
 <section class="s"><div class="wrap">
 
   <div class="card pad gold-top">
@@ -36,13 +35,16 @@
       </div>
       <div class="stats" style="margin-top:10px">
         <div class="stat"><b>{{ stats.nights }}</b><span>nights played</span></div>
-        <div class="stat"><b>{{ user.current_streak }}</b><span>current streak</span></div>
-        <div class="stat"><b>{{ user.longest_streak }}</b><span>longest streak</span></div>
+        <div class="stat"><b>{{ streak.current_streak }}</b><span>current streak</span></div>
+        <div class="stat"><b>{{ streak.longest_streak }}</b><span>longest streak</span></div>
       </div>
-      <div class="streak" title="Current streak: {{ user.current_streak }} night{{ 's' if user.current_streak != 1 }}">
-        {% for i in range(10) %}<i class="{{ 'on' if i < user.current_streak }}"></i>{% endfor %}
+      <div class="streak" title="Current streak: {{ streak.current_streak }} night{{ 's' if streak.current_streak != 1 }}">
+        {% for i in range(10) %}<i class="{{ 'on' if i < streak.current_streak }}"></i>{% endfor %}
       </div>
-      {% if user.last_attended_on %}<p class="sub" style="margin-top:8px">Last night attended: {{ user.last_attended_on.strftime('%d %b %Y') }}</p>{% endif %}
+      <p class="sub" style="margin-top:8px">
+        {% if streak.last_attended_on %}Last night attended: {{ streak.last_attended_on.strftime('%d %b %Y') }}.{% else %}No nights attended yet.{% endif %}
+        A streak goes on while there are at most 30 days between two nights.
+      </p>
     </div>
 
     <div class="card pad">
@@ -101,7 +103,7 @@
       <h4 style="margin-top:22px">Games ({{ host.games|length }})</h4>
       {% if host.games %}
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-        {% for ga in host.games %}<a class="chip" style="--c:var({{ colors[loop.index0 % 5] }})" href="{{ url_for('catalog.game_detail', game_id=ga.game_id) }}">{{ ga.name }}</a>{% endfor %}
+        {% for ga in host.games %}<a class="chip c{{ loop.index0 % 5 }}" href="{{ url_for('catalog.game_detail', game_id=ga.game_id) }}">{{ ga.name }}</a>{% endfor %}
       </div>
       {% else %}<p class="sub">No games in the library yet.</p>{% endif %}
     </div>
