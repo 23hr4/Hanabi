@@ -21,13 +21,15 @@ SELECT user_id, username, full_name, photo_url, bio, experience_level,
 FROM users
 WHERE username = %s AND account_status = 'active';
 
--- U: edit own profile (FR-02). Only the logged-in user's row (user_id from the session).
+-- U: edit own profile (FR-01). Only the logged-in user's row (user_id from the session).
+-- Used by /profile/edit. Turning hosting off is refused while the user still hosts
+-- a 'scheduled' or 'ongoing' night (checked before this UPDATE).
 UPDATE users
-SET full_name = %s, photo_url = %s, bio = %s, experience_level = %s, hosting_enabled = %s
-WHERE user_id = %s
-RETURNING user_id;
+SET full_name = %s, photo_url = %s, bio = %s, birth_date = %s, gender = %s,
+    experience_level = %s, hosting_enabled = %s
+WHERE user_id = %s;
 
--- U: change password (new bcrypt hash).
+-- U: change password (new bcrypt hash). /profile/edit checks the current password first.
 UPDATE users SET password_hash = %s WHERE user_id = %s;
 
 -- "D": suspend or remove an account (admin, FR-20). Rows are never deleted,

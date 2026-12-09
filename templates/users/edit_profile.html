@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Edit profile{% endblock %}
+{% macro field(name, label, type="text", wide=false, e=errs, auto="") %}
+  <div class="field {{ 'wide' if wide }} {{ 'bad' if e[name] }}">
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+           {% if type != 'password' %}value="{{ form.get(name, '') }}"{% endif %}
+           {% if auto %}autocomplete="{{ auto }}"{% endif %}>
+    {% if e[name] %}<div class="err">{{ e[name] }}</div>{% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <a class="btn ghost sm" href="{{ url_for('users.view_profile', username=g.user.username) }}">← My profile</a>
+
+  <div class="split" style="margin-top:18px">
+    <div class="card pad gold-top">
+      <span class="kicker">@{{ g.user.username }}</span>
+      <h2 class="page-title">Edit profile</h2>
+
+      <form class="form" method="post" novalidate>
+        <input type="hidden" name="action" value="profile">
+        {{ field("full_name", "Full name", wide=true, auto="name") }}
+        {{ field("photo_url", "Photo URL (optional)", type="url", wide=true, auto="photo") }}
+
+        <div class="field wide {{ 'bad' if errs.bio }}">
+          <label for="bio">Bio (optional)</label>
+          <textarea id="bio" name="bio" rows="3" maxlength="1000">{{ form.get('bio', '') }}</textarea>
+          {% if errs.bio %}<div class="err">{{ errs.bio }}</div>{% endif %}
+        </div>
+
+        <div class="field {{ 'bad' if errs.experience_level }}">
+          <label for="experience_level">Board game experience</label>
+          <select id="experience_level" name="experience_level">
+            {% for lv in levels %}<option value="{{ lv }}" {{ 'selected' if form.get('experience_level') == lv }}>{{ lv|capitalize }}</option>{% endfor %}
+          </select>
+          {% if errs.experience_level %}<div class="err">{{ errs.experience_level }}</div>{% endif %}
+        </div>
+        {{ field("birth_date", "Birth date", type="date", auto="bday") }}
+
+        <div class="field {{ 'bad' if errs.gender }}">
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender">
+            {% for g_ in genders %}<option value="{{ g_ }}" {{ 'selected' if form.get('gender') == g_ }}>{{ g_|capitalize }}</option>{% endfor %}
+          </select>
+          {% if errs.gender %}<div class="err">{{ errs.gender }}</div>{% endif %}
+        </div>
+
+        <div class="field {{ 'bad' if errs.hosting_enabled }}">
+          <label>Hosting</label>
+          <label class="check"><input type="checkbox" name="hosting_enabled" {{ 'checked' if form.get('hosting_enabled') }}> I want to host game nights</label>
+          {% if errs.hosting_enabled %}<div class="err">{{ errs.hosting_enabled }}</div>{% endif %}
+        </div>
+
+        <p class="sub wide">Birth date and gender stay private. They are only used to check game night conditions and never shown on your profile.</p>
+        <div class="wide"><button class="btn">Save profile</button></div>
+      </form>
+    </div>
+
+    <div class="card pad">
+      <h4>Change password</h4>
+      <form class="form" method="post" novalidate>
+        <input type="hidden" name="action" value="password">
+        {{ field("current_password", "Current password", type="password", wide=true, e=pw_errs, auto="current-password") }}
+        {{ field("new_password", "New password (min. 8 characters)", type="password", wide=true, e=pw_errs, auto="new-password") }}
+        {{ field("new_password2", "Repeat new password", type="password", wide=true, e=pw_errs, auto="new-password") }}
+        <div class="wide"><button class="btn ghost">Change password</button></div>
+      </form>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
