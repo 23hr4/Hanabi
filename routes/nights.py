@@ -3,14 +3,41 @@
     game_nights:    scheduled --Start night--> ongoing --Complete night--> completed
                     scheduled --Cancel-------> cancelled
     game_sessions:  planned --Start session--> in_progress --Finalize (Zeynep)--> finalized
-                    planned / in_progress --(night completed, nobody checked in)--> cancelled
+                    planned / in_progress --Cancel, or night completed with nobody checked in--> cancelled
+
+Pages (Section 7):
+    GET       /nights                      list of upcoming nights with open seats (Q-03) + my nights
+    GET       /nights/<id>                 one night and its sessions
+    GET/POST  /nights/new                  create a night (hosting-enabled users)
+    GET/POST  /nights/<id>/edit            edit a scheduled night (host)
+    POST      /nights/<id>/cancel          cancel a scheduled night (host)
+    POST      /nights/<id>/start           scheduled -> ongoing (host)
+    POST      /nights/<id>/complete        ongoing -> completed (host)
+    GET/POST  /nights/<id>/sessions/new    add a session (host or co-host who manages sessions)
+    GET/POST  /sessions/<id>/edit          edit a planned session (same people)
+    POST      /sessions/<id>/cancel        cancel a session (same people)
+    POST      /sessions/<id>/start         planned -> in_progress (same people)
 """
+from datetime import date, datetime
+from pathlib import Path
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from db import get_db, query
+from db import execute, get_db, query
+from routes.participation import add_participant
 
 bp = Blueprint("nights", __name__)
 
+Q03 = (Path(__file__).resolve().parent.parent / "sql" / "queries" / "q03_open_nights.sql").read_text(encoding="utf-8")
+
+GENDERS = ("female", "male")
+LEVELS = ("beginner", "intermediate", "expert")
+DT_FORMAT = "%Y-%m-%dT%H:%M"  # what <input type="datetime-local"> sends
+
+
+# ---------------------------------------------------------------------------
+# Helpers that run inside the caller's transaction (they take a cursor).
+# ---------------------------------------------------------------------------
 
 def mark_session_finalized(cur, session_id, host_id, finalized_at=None):
     """Mark a session's results as final, within the caller's transaction (FR-18).
@@ -63,9 +90,14 @@ def cancel_empty_sessions(cur, night_id=None):
     return cur.rowcount
 
 
-# ---------------------------------------------------------------------------
-# Small helpers for the routes
-# ---------------------------------------------------------------------------
+def _cancel_reserved_seats(cur, session_ids):
+    """A cancelled session keeps no reserved seats (so seat counts stay right)."""
+    if session_ids:
+        cur.execute(
+            "UPDATE session_seats SET status = 'cancelled' WHERE session_id = ANY(%s) AND status = 'reserved'",
+            (list(session_ids),),
+        )
+
 
 def _require_user():
     # TODO: replace with @login_required (from routes.users import login_required)
@@ -74,31 +106,386 @@ def _require_user():
         abort(403)
 
 
+def _can_host():
+    """Only active users with hosting turned on can create nights (FR-09)."""
+    row = query("SELECT hosting_enabled AND account_status = 'active' AS ok FROM users WHERE user_id = %s",
+                (g.user["user_id"],), one=True)
+    return bool(row and row["ok"])
+
+
 def _get_night_or_404(night_id):
-    night = query("SELECT night_id, host_id, status, starts_at, ends_at FROM game_nights WHERE night_id = %s",
-                  (night_id,), one=True)
+    night = query(
+        """SELECT n.*, u.username AS host_username, u.full_name AS host_name
+           FROM game_nights n
+           JOIN users u ON u.user_id = n.host_id
+           WHERE n.night_id = %s""",
+        (night_id,), one=True,
+    )
     if night is None:
         abort(404)
     return night
 
 
-def _back(night_id):
-    # ponytail: the night detail page comes on 9 Dec; until then go back where the button was.
-    return redirect(request.referrer or url_for("nights.list_nights"))
+def _can_manage_sessions(night_id, user_id):
+    """The night's host, or a co-host with manages_sessions (FR-11, FR-14)."""
+    row = query(
+        """SELECT (n.host_id = %(uid)s
+                   OR EXISTS (SELECT 1 FROM co_hosts ch
+                              WHERE ch.night_id = n.night_id
+                                AND ch.user_id = %(uid)s
+                                AND ch.manages_sessions)) AS ok
+           FROM game_nights n
+           WHERE n.night_id = %(nid)s""",
+        {"nid": night_id, "uid": user_id}, one=True,
+    )
+    return bool(row and row["ok"])
+
+
+def _get_session_or_404(session_id):
+    s = query(
+        """SELECT s.*, n.status AS night_status, n.host_id
+           FROM game_sessions s
+           JOIN game_nights n ON n.night_id = s.night_id
+           WHERE s.session_id = %s""",
+        (session_id,), one=True,
+    )
+    if s is None:
+        abort(404)
+    return s
+
+
+def _detail(night_id):
+    return redirect(url_for("nights.night_detail", night_id=night_id))
+
+
+def _as_form(row):
+    """A database row -> the strings an HTML form shows (for the edit pages)."""
+    return {k: (v.strftime(DT_FORMAT) if isinstance(v, datetime) else "" if v is None else str(v))
+            for k, v in row.items()}
+
+
+def _read_int(form, name, low, high, errors, required=True):
+    raw = form.get(name, "").strip()
+    if raw == "":
+        if required:
+            errors[name] = "Required."
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        errors[name] = "Enter a whole number."
+        return None
+    if not low <= value <= high:
+        errors[name] = f"Must be between {low} and {high}."
+    return value
+
+
+def _read_datetime(form, name, errors):
+    try:
+        return datetime.strptime(form.get(name, ""), DT_FORMAT)
+    except ValueError:
+        errors[name] = "Pick a date and time."
+        return None
 
 
 # ---------------------------------------------------------------------------
-# Pages
+# Form checks (NFR-05: everything is checked on the server too)
+# ---------------------------------------------------------------------------
+
+def _read_night_form(form):
+    """Returns (data, errors). errors maps a field name to the message shown next to it (NFR-06)."""
+    d, errors = {}, {}
+    for name, max_len in (("title", 120), ("venue_name", 120), ("address", 255), ("city", 60)):
+        d[name] = form.get(name, "").strip()
+        if not d[name]:
+            errors[name] = "Required."
+        elif len(d[name]) > max_len:
+            errors[name] = f"At most {max_len} characters."
+    d["description"] = form.get("description", "").strip() or None
+
+    d["starts_at"] = _read_datetime(form, "starts_at", errors)
+    d["ends_at"] = _read_datetime(form, "ends_at", errors)
+    if d["starts_at"] and d["starts_at"] <= datetime.now():
+        errors["starts_at"] = "The night must start in the future."
+    if d["starts_at"] and d["ends_at"] and d["ends_at"] <= d["starts_at"]:
+        errors["ends_at"] = "The night must end after it starts."
+
+    d["capacity"] = _read_int(form, "capacity", 2, 200, errors)
+    d["min_age"] = _read_int(form, "min_age", 0, 120, errors, required=False)
+    d["max_age"] = _read_int(form, "max_age", 0, 120, errors, required=False)
+    if (d["min_age"] is not None and d["max_age"] is not None
+            and "min_age" not in errors and "max_age" not in errors and d["max_age"] < d["min_age"]):
+        errors["max_age"] = "Can't be lower than the minimum age."
+
+    d["gender_restriction"] = form.get("gender_restriction") or None
+    if d["gender_restriction"] not in (None, *GENDERS):
+        errors["gender_restriction"] = "Pick one from the list."
+    d["min_experience"] = form.get("min_experience") or None
+    if d["min_experience"] not in (None, *LEVELS):
+        errors["min_experience"] = "Pick one from the list."
+    return d, errors
+
+
+def _session_copies(night_id):
+    """Copies that can be played at this night: active copies of the host, and of
+    co-hosts who bring games (M2 Table 7)."""
+    return query(
+        """SELECT og.owned_game_id, g.name, g.min_players, g.max_players, u.username AS owner
+           FROM game_nights n
+           JOIN owned_games og ON og.is_active
+                              AND (og.owner_id = n.host_id
+                                   OR EXISTS (SELECT 1 FROM co_hosts ch
+                                              WHERE ch.night_id = n.night_id
+                                                AND ch.user_id = og.owner_id
+                                                AND ch.brings_games))
+           JOIN games g ON g.game_id = og.game_id
+           JOIN users u ON u.user_id = og.owner_id
+           WHERE n.night_id = %s
+           ORDER BY g.name, u.username""",
+        (night_id,),
+    )
+
+
+def _read_session_form(form, night, copies, session_id=None):
+    """Returns (data, errors). session_id is set when editing (so the session doesn't clash with itself)."""
+    d, errors = {}, {}
+    by_id = {c["owned_game_id"]: c for c in copies}
+    try:
+        d["owned_game_id"] = int(form.get("owned_game_id", ""))
+    except ValueError:
+        d["owned_game_id"] = None
+    copy = by_id.get(d["owned_game_id"])
+    if copy is None:  # also catches a copy id that isn't the host's / a game-bringing co-host's
+        errors["owned_game_id"] = "Pick a game from the list."
+
+    d["starts_at"] = _read_datetime(form, "starts_at", errors)
+    d["est_end_at"] = _read_datetime(form, "est_end_at", errors)
+    if d["starts_at"] and d["est_end_at"]:
+        if d["est_end_at"] <= d["starts_at"]:
+            errors["est_end_at"] = "The session must end after it starts."
+        elif d["starts_at"] < night["starts_at"] or d["est_end_at"] > night["ends_at"]:
+            errors["starts_at"] = (f"The session must be inside the night "
+                                   f"({night['starts_at']:%d %b %H:%M} – {night['ends_at']:%d %b %H:%M}).")
+
+    high = min(copy["max_players"], night["capacity"]) if copy else night["capacity"]
+    d["capacity"] = _read_int(form, "capacity", 1, high, errors)
+    if copy and "capacity" in errors and d["capacity"] is not None and d["capacity"] > high:
+        errors["capacity"] = f"At most {high} ({copy['name']} is for up to {copy['max_players']} players)."
+
+    if session_id is not None and d["capacity"] is not None and "capacity" not in errors:
+        taken = query("SELECT COUNT(*) AS n FROM session_seats WHERE session_id = %s AND status = 'reserved'",
+                      (session_id,), one=True)["n"]
+        if d["capacity"] < taken:
+            errors["capacity"] = f"{taken} seats are already reserved; capacity can't be lower."
+
+    # One physical copy can't be on two tables at the same time (in any night).
+    if copy and not errors:
+        clash = query(
+            """SELECT 1 FROM game_sessions
+               WHERE owned_game_id = %s
+                 AND status <> 'cancelled'
+                 AND session_id <> COALESCE(%s, -1)
+                 AND starts_at < %s AND %s < est_end_at
+               LIMIT 1""",
+            (d["owned_game_id"], session_id, d["est_end_at"], d["starts_at"]), one=True,
+        )
+        if clash:
+            errors["owned_game_id"] = "This copy is already used in another session at that time."
+    return d, errors
+
+
+# ---------------------------------------------------------------------------
+# Pages: list and detail
 # ---------------------------------------------------------------------------
 
 @bp.route("/nights")
 def list_nights():
-    # placeholder page – replace with the real one
-    return render_template("coming_soon.html", title="Game nights", owner="Sudenaz")
+    """GET /nights?city=Kadıköy&date_from=2026-12-10&date_to=&game_id=3  (Q-03)"""
+    args = request.args
+    errors = {}
+    params = {"city": args.get("city", "").strip() or None, "date_from": None, "date_to": None, "game_id": None}
+    for name in ("date_from", "date_to"):
+        if args.get(name):
+            try:
+                params[name] = date.fromisoformat(args[name])
+            except ValueError:
+                errors[name] = "Not a valid date."
+    if args.get("game_id"):
+        params["game_id"] = args.get("game_id", type=int)
+
+    nights = query(Q03, params)
+
+    # games played at upcoming nights, for the filter dropdown
+    games = query(
+        """SELECT DISTINCT g.game_id, g.name
+           FROM game_sessions s
+           JOIN game_nights n ON n.night_id = s.night_id
+           JOIN owned_games og ON og.owned_game_id = s.owned_game_id
+           JOIN games g ON g.game_id = og.game_id
+           WHERE n.status = 'scheduled' AND n.starts_at > now() AND s.status <> 'cancelled'
+           ORDER BY g.name"""
+    )
+
+    my_nights, can_host = [], False
+    if g.user:
+        can_host = _can_host()
+        my_nights = query(
+            """SELECT n.night_id, n.title, n.starts_at, n.status,
+                      (SELECT COUNT(*) FROM night_participants p
+                       WHERE p.night_id = n.night_id AND p.status = 'joined') AS joined,
+                      n.capacity
+               FROM game_nights n
+               WHERE n.host_id = %s AND n.status IN ('scheduled', 'ongoing')
+               ORDER BY n.starts_at""",
+            (g.user["user_id"],),
+        )
+    return render_template("nights/list.html", nights=nights, games=games, filters=args, errors=errors,
+                           my_nights=my_nights, can_host=can_host)
+
+
+@bp.route("/nights/<int:night_id>")
+def night_detail(night_id):
+    night = _get_night_or_404(night_id)
+    joined = query("SELECT COUNT(*) AS n FROM night_participants WHERE night_id = %s AND status = 'joined'",
+                   (night_id,), one=True)["n"]
+    sessions = query(
+        """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
+                  g.game_id, g.name AS game_name, u.username AS brought_by,
+                  COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved
+           FROM game_sessions s
+           JOIN owned_games og ON og.owned_game_id = s.owned_game_id
+           JOIN games g ON g.game_id = og.game_id
+           JOIN users u ON u.user_id = og.owner_id
+           LEFT JOIN session_seats ss ON ss.session_id = s.session_id
+           WHERE s.night_id = %s
+           GROUP BY s.session_id, g.game_id, u.username
+           ORDER BY s.starts_at, s.session_id""",
+        (night_id,),
+    )
+    is_host = bool(g.user) and g.user["user_id"] == night["host_id"]
+    can_manage = bool(g.user) and _can_manage_sessions(night_id, g.user["user_id"])
+    return render_template("nights/detail.html", night=night, joined=joined, sessions=sessions,
+                           is_host=is_host, can_manage=can_manage, now=datetime.now())
 
 
 # ---------------------------------------------------------------------------
-# Status changes (POST only, host buttons)
+# Nights: create, edit, cancel
+# ---------------------------------------------------------------------------
+
+@bp.route("/nights/new", methods=["GET", "POST"])
+def new_night():
+    _require_user()
+    if not _can_host():
+        abort(403)
+    errors = {}
+    if request.method == "POST":
+        d, errors = _read_night_form(request.form)
+        if not errors:
+            conn = get_db()
+            with conn, conn.cursor() as cur:  # night + host as participant: both or neither
+                cur.execute(
+                    """INSERT INTO game_nights (host_id, title, description, venue_name, address, city,
+                                                starts_at, ends_at, capacity,
+                                                min_age, max_age, gender_restriction, min_experience)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                       RETURNING night_id""",
+                    (g.user["user_id"], d["title"], d["description"], d["venue_name"], d["address"], d["city"],
+                     d["starts_at"], d["ends_at"], d["capacity"],
+                     d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"]),
+                )
+                night_id = cur.fetchone()["night_id"]
+                add_participant(cur, night_id, g.user["user_id"])  # Mahmut's function
+            flash("Your game night is created. Now add some sessions.", "success")
+            return _detail(night_id)
+    return render_template("nights/night_form.html", night=None, values=request.form, errors=errors)
+
+
+@bp.route("/nights/<int:night_id>/edit", methods=["GET", "POST"])
+def edit_night(night_id):
+    _require_user()
+    night = _get_night_or_404(night_id)
+    if night["host_id"] != g.user["user_id"]:
+        abort(403)
+    if night["status"] != "scheduled":
+        flash(f"Only a scheduled night can be edited (this one is {night['status']}).", "error")
+        return _detail(night_id)
+
+    errors = {}
+    values = _as_form(night)
+    if request.method == "POST":
+        values = request.form
+        d, errors = _read_night_form(request.form)
+        if d["capacity"] is not None and "capacity" not in errors:
+            joined = query("SELECT COUNT(*) AS n FROM night_participants WHERE night_id = %s AND status = 'joined'",
+                           (night_id,), one=True)["n"]
+            if d["capacity"] < joined:
+                errors["capacity"] = f"{joined} people already joined; capacity can't be lower."
+        if d["starts_at"] and d["ends_at"] and not errors:
+            outside = query(
+                """SELECT COUNT(*) AS n FROM game_sessions
+                   WHERE night_id = %s AND status <> 'cancelled'
+                     AND (starts_at < %s OR est_end_at > %s)""",
+                (night_id, d["starts_at"], d["ends_at"]), one=True)["n"]
+            if outside:
+                errors["starts_at"] = f"{outside} session(s) would fall outside the new times; edit them first."
+        if not errors:
+            # The WHERE repeats the rules, in case someone joined while the form was open.
+            row = execute(
+                """UPDATE game_nights
+                   SET title = %s, description = %s, venue_name = %s, address = %s, city = %s,
+                       starts_at = %s, ends_at = %s, capacity = %s,
+                       min_age = %s, max_age = %s, gender_restriction = %s, min_experience = %s
+                   WHERE night_id = %s
+                     AND host_id = %s
+                     AND status = 'scheduled'
+                     AND (SELECT COUNT(*) FROM night_participants p
+                          WHERE p.night_id = game_nights.night_id AND p.status = 'joined') <= %s
+                   RETURNING night_id""",
+                (d["title"], d["description"], d["venue_name"], d["address"], d["city"],
+                 d["starts_at"], d["ends_at"], d["capacity"],
+                 d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"],
+                 night_id, g.user["user_id"], d["capacity"]),
+            )
+            if row:
+                flash("The night is updated.", "success")
+                return _detail(night_id)
+            flash("The night could not be updated (someone may have joined just now). Try again.", "error")
+    return render_template("nights/night_form.html", night=night, values=values, errors=errors)
+
+
+@bp.route("/nights/<int:night_id>/cancel", methods=["POST"])
+def cancel_night(night_id):
+    """scheduled -> cancelled, with its open sessions and their reserved seats (one transaction).
+    Nights are never deleted (M2 Table 6), so this is the "D" of the CRUD."""
+    _require_user()
+    night = _get_night_or_404(night_id)
+    if night["host_id"] != g.user["user_id"]:
+        abort(403)
+
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            """UPDATE game_nights SET status = 'cancelled'
+               WHERE night_id = %s AND host_id = %s AND status = 'scheduled'
+               RETURNING night_id""",
+            (night_id, g.user["user_id"]),
+        )
+        if cur.fetchone() is None:
+            flash(f"Only a scheduled night can be cancelled (this one is {night['status']}).", "error")
+            return _detail(night_id)
+        cur.execute(
+            """UPDATE game_sessions SET status = 'cancelled'
+               WHERE night_id = %s AND status IN ('planned', 'in_progress')
+               RETURNING session_id""",
+            (night_id,),
+        )
+        _cancel_reserved_seats(cur, [r["session_id"] for r in cur.fetchall()])
+    flash("The night is cancelled.", "success")
+    return _detail(night_id)
+
+
+# ---------------------------------------------------------------------------
+# Night status changes (POST only, host buttons)
 # ---------------------------------------------------------------------------
 
 @bp.route("/nights/<int:night_id>/start", methods=["POST"])
@@ -130,7 +517,7 @@ def start_night(night_id):
         flash(f"Only a scheduled night can be started (this one is {night['status']}).", "error")
     else:
         flash(f"The night can't start before {night['starts_at']:%d %b %Y %H:%M}.", "error")
-    return _back(night_id)
+    return _detail(night_id)
 
 
 @bp.route("/nights/<int:night_id>/complete", methods=["POST"])
@@ -159,11 +546,11 @@ def complete_night(night_id):
         )
         if cur.fetchone() is None:
             flash(f"Only an ongoing night can be completed (this one is {night['status']}).", "error")
-            return _back(night_id)
+            return _detail(night_id)
 
         cancelled = cancel_empty_sessions(cur, night_id)
 
-        # TODO will be uncommented once Şevval's update_streaks() is in main. Until then, the nightly streaks are not updated.
+        # TODO will be uncommented when Şevval's streak function is in main.
         # from routes.users import update_streaks
         # update_streaks(cur, night_id)
 
@@ -171,7 +558,104 @@ def complete_night(night_id):
     if cancelled:
         msg += f" {cancelled} session(s) without checked-in players were cancelled."
     flash(msg, "success")
-    return _back(night_id)
+    return _detail(night_id)
+
+
+# ---------------------------------------------------------------------------
+# Sessions: add, edit, cancel, start
+# ---------------------------------------------------------------------------
+
+@bp.route("/nights/<int:night_id>/sessions/new", methods=["GET", "POST"])
+def new_session(night_id):
+    _require_user()
+    night = _get_night_or_404(night_id)
+    if not _can_manage_sessions(night_id, g.user["user_id"]):
+        abort(403)
+    if night["status"] not in ("scheduled", "ongoing"):
+        flash(f"Sessions can't be added to a {night['status']} night.", "error")
+        return _detail(night_id)
+
+    copies = _session_copies(night_id)
+    errors = {}
+    if request.method == "POST":
+        d, errors = _read_session_form(request.form, night, copies)
+        if not errors:
+            conn = get_db()
+            with conn, conn.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO game_sessions (night_id, owned_game_id, created_by, starts_at, est_end_at, capacity)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (night_id, d["owned_game_id"], g.user["user_id"], d["starts_at"], d["est_end_at"], d["capacity"]),
+                )
+            flash("The session is added.", "success")
+            return _detail(night_id)
+    return render_template("nights/session_form.html", night=night, session=None, copies=copies,
+                           values=request.form, errors=errors)
+
+
+@bp.route("/sessions/<int:session_id>/edit", methods=["GET", "POST"])
+def edit_session(session_id):
+    _require_user()
+    s = _get_session_or_404(session_id)
+    if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
+        abort(403)
+    if s["status"] != "planned":
+        flash(f"Only a planned session can be edited (this one is {s['status']}).", "error")
+        return _detail(s["night_id"])
+
+    night = _get_night_or_404(s["night_id"])
+    copies = _session_copies(s["night_id"])
+    errors, values = {}, _as_form(s)
+    if request.method == "POST":
+        values = request.form
+        d, errors = _read_session_form(request.form, night, copies, session_id)
+        if not errors:
+            conn = get_db()
+            with conn, conn.cursor() as cur:
+                cur.execute(
+                    """UPDATE game_sessions
+                       SET owned_game_id = %s, starts_at = %s, est_end_at = %s, capacity = %s
+                       WHERE session_id = %s AND status = 'planned'
+                       RETURNING session_id""",
+                    (d["owned_game_id"], d["starts_at"], d["est_end_at"], d["capacity"], session_id),
+                )
+                updated = cur.fetchone() is not None
+            flash("The session is updated." if updated else "The session is no longer planned.",
+                  "success" if updated else "error")
+            return _detail(s["night_id"])
+    return render_template("nights/session_form.html", night=night, session=s, copies=copies,
+                           values=values, errors=errors)
+
+
+@bp.route("/sessions/<int:session_id>/cancel", methods=["POST"])
+def cancel_session(session_id):
+    """planned / in_progress -> cancelled, and its reserved seats too (one transaction)."""
+    _require_user()
+    s = _get_session_or_404(session_id)
+    if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
+        abort(403)
+    if s["night_status"] not in ("scheduled", "ongoing"):
+        # after the night is completed, played sessions wait for the host to finalize them
+        flash(f"Sessions of a {s['night_status']} night can't be cancelled.", "error")
+        return _detail(s["night_id"])
+
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            """UPDATE game_sessions SET status = 'cancelled'
+               WHERE session_id = %s AND status IN ('planned', 'in_progress')
+               RETURNING session_id""",
+            (session_id,),
+        )
+        cancelled = cur.fetchone() is not None
+        if cancelled:
+            _cancel_reserved_seats(cur, [session_id])
+
+    if cancelled:
+        flash("The session is cancelled.", "success")
+    else:
+        flash(f"Only a planned or running session can be cancelled (this one is {s['status']}).", "error")
+    return _detail(s["night_id"])
 
 
 @bp.route("/sessions/<int:session_id>/start", methods=["POST"])
@@ -179,20 +663,8 @@ def start_session(session_id):
     """planned -> in_progress. The host, or a co-host who manages sessions;
     the night must be ongoing and the session's start time must have come."""
     _require_user()
-    s = query(
-        """SELECT s.session_id, s.night_id, s.status, s.starts_at, n.status AS night_status,
-                  (n.host_id = %(uid)s OR EXISTS (SELECT 1 FROM co_hosts ch
-                                                  WHERE ch.night_id = n.night_id
-                                                    AND ch.user_id = %(uid)s
-                                                    AND ch.manages_sessions)) AS can_manage
-           FROM game_sessions s
-           JOIN game_nights n ON n.night_id = s.night_id
-           WHERE s.session_id = %(sid)s""",
-        {"sid": session_id, "uid": g.user["user_id"]}, one=True,
-    )
-    if s is None:
-        abort(404)
-    if not s["can_manage"]:
+    s = _get_session_or_404(session_id)
+    if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
         abort(403)
 
     conn = get_db()
@@ -219,4 +691,4 @@ def start_session(session_id):
         flash("Start the night first.", "error")
     else:
         flash(f"The session can't start before {s['starts_at']:%H:%M}.", "error")
-    return _back(s["night_id"])
+    return _detail(s["night_id"])
