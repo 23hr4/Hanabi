@@ -550,10 +550,6 @@ def complete_night(night_id):
 
         cancelled = cancel_empty_sessions(cur, night_id)
 
-        # TODO will be uncommented when Şevval's streak function is in main.
-        # from routes.users import update_streaks
-        # update_streaks(cur, night_id)
-
     msg = "The night is completed."
     if cancelled:
         msg += f" {cancelled} session(s) without checked-in players were cancelled."
