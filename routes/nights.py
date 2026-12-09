@@ -25,6 +25,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from db import execute, get_db, query
 from routes.participation import add_participant
+from routes.users import login_required
 
 bp = Blueprint("nights", __name__)
 
@@ -105,13 +106,6 @@ def _cancel_reserved_seats(cur, session_ids):
                  AND status = 'reserved'""",
             (list(session_ids),),
         )
-
-
-def _require_user():
-    # TODO: replace with @login_required (from routes.users import login_required)
-    # once Şevval's login PR is in main. Until then: use the "log in as" menu.
-    if g.user is None:
-        abort(403)
 
 
 def _can_host():
@@ -386,8 +380,8 @@ def night_detail(night_id):
 # ---------------------------------------------------------------------------
 
 @bp.route("/nights/new", methods=["GET", "POST"])
+@login_required
 def new_night():
-    _require_user()
     if not _can_host():
         abort(403)
     errors = {}
@@ -414,8 +408,8 @@ def new_night():
 
 
 @bp.route("/nights/<int:night_id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_night(night_id):
-    _require_user()
     night = _get_night_or_404(night_id)
     if night["host_id"] != g.user["user_id"]:
         abort(403)
@@ -467,10 +461,10 @@ def edit_night(night_id):
 
 
 @bp.route("/nights/<int:night_id>/cancel", methods=["POST"])
+@login_required
 def cancel_night(night_id):
     """scheduled -> cancelled, with its open sessions and their reserved seats (one transaction).
     Nights are never deleted (M2 Table 6), so this is the "D" of the CRUD."""
-    _require_user()
     night = _get_night_or_404(night_id)
     if night["host_id"] != g.user["user_id"]:
         abort(403)
@@ -502,9 +496,9 @@ def cancel_night(night_id):
 # ---------------------------------------------------------------------------
 
 @bp.route("/nights/<int:night_id>/start", methods=["POST"])
+@login_required
 def start_night(night_id):
     """scheduled -> ongoing. Only the host, and only once the start time has come."""
-    _require_user()
     night = _get_night_or_404(night_id)
     if night["host_id"] != g.user["user_id"]:
         abort(403)
@@ -534,13 +528,14 @@ def start_night(night_id):
 
 
 @bp.route("/nights/<int:night_id>/complete", methods=["POST"])
+@login_required
 def complete_night(night_id):
-    """ongoing -> completed, as ONE transaction (TA notes 1 and 2):
+    """ongoing -> completed, as ONE transaction (TA note 1):
     1. the night becomes 'completed'
     2. its sessions that nobody played become 'cancelled'
     If any step fails, nothing is saved.
+    Streaks are not stored: Q-10 computes them from the check-ins of completed nights.
     """
-    _require_user()
     night = _get_night_or_404(night_id)
     if night["host_id"] != g.user["user_id"]:
         abort(403)
@@ -574,8 +569,8 @@ def complete_night(night_id):
 # ---------------------------------------------------------------------------
 
 @bp.route("/nights/<int:night_id>/sessions/new", methods=["GET", "POST"])
+@login_required
 def new_session(night_id):
-    _require_user()
     night = _get_night_or_404(night_id)
     if not _can_manage_sessions(night_id, g.user["user_id"]):
         abort(403)
@@ -602,8 +597,8 @@ def new_session(night_id):
 
 
 @bp.route("/sessions/<int:session_id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_session(session_id):
-    _require_user()
     s = _get_session_or_404(session_id)
     if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
         abort(403)
@@ -636,9 +631,9 @@ def edit_session(session_id):
 
 
 @bp.route("/sessions/<int:session_id>/cancel", methods=["POST"])
+@login_required
 def cancel_session(session_id):
     """planned / in_progress -> cancelled, and its reserved seats too (one transaction)."""
-    _require_user()
     s = _get_session_or_404(session_id)
     if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
         abort(403)
@@ -667,10 +662,10 @@ def cancel_session(session_id):
 
 
 @bp.route("/sessions/<int:session_id>/start", methods=["POST"])
+@login_required
 def start_session(session_id):
     """planned -> in_progress. The host, or a co-host who manages sessions;
     the night must be ongoing and the session's start time must have come."""
-    _require_user()
     s = _get_session_or_404(session_id)
     if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
         abort(403)
