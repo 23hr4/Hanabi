@@ -355,7 +355,8 @@ def night_detail(night_id):
     sessions = query(
         """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
                   g.game_id, g.name AS game_name, u.username AS brought_by,
-                  COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved
+                  COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved,
+                  COUNT(*) FILTER (WHERE ss.user_id = %s AND ss.status = 'reserved') > 0 AS viewer_reserved
            FROM game_sessions s
            JOIN owned_games og ON og.owned_game_id = s.owned_game_id
            JOIN games g ON g.game_id = og.game_id
@@ -364,7 +365,7 @@ def night_detail(night_id):
            WHERE s.night_id = %s
            GROUP BY s.session_id, g.game_id, u.username
            ORDER BY s.starts_at, s.session_id""",
-        (night_id,),
+        (g.user["user_id"] if g.user else None, night_id),
     )
     is_host = bool(g.user) and g.user["user_id"] == night["host_id"]
     can_manage = bool(g.user) and _can_manage_sessions(night_id, g.user["user_id"])
