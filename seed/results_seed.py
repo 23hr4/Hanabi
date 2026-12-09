@@ -94,7 +94,7 @@ DESCRIPTIONS = {
 }
 
 def seed_reports(cur):
-# about 10 reports between two players of the same completed night, in all four statuses
+# about 100 reports between two players of the same completed night, in all four statuses
 
     # every (night, reporter, reported) pair where the reporter was checked in and the
     # reported player had a seat in the same session. was_no_show means reported didn't come
@@ -126,12 +126,12 @@ def seed_reports(cur):
     cur.execute("SELECT user_id FROM users WHERE role = 'admin' ORDER BY user_id")
     admins = [row["user_id"] for row in cur.fetchall()] or [None]
 
-    # 10 random reports 
-    chosen = random.sample(pairs, min(10, len(pairs)))
+    # 100 random reports 
+    chosen = random.sample(pairs, min(100, len(pairs)))
 
-    statuses = ["open"] * 3 + ["reviewing"] * 2 + ["resolved"] * 3 + ["dismissed"] * 2
+    statuses = ["open"] * 30 + ["reviewing"] * 20 + ["resolved"] * 30 + ["dismissed"] * 20
     if admins == [None]:
-        statuses = ["open"] * 10
+        statuses = ["open"] * 100
 
     for p, status in zip(chosen, statuses):
         if p["was_no_show"]:
