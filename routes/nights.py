@@ -346,8 +346,12 @@ def list_nights():
 @bp.route("/nights/<int:night_id>")
 def night_detail(night_id):
     night = _get_night_or_404(night_id)
-    joined = query("SELECT COUNT(*) AS n FROM night_participants WHERE night_id = %s AND status = 'joined'",
-                   (night_id,), one=True)["n"]
+    participation = query(
+        """SELECT COUNT(*) AS joined, COUNT(*) FILTER (WHERE user_id = %s) > 0 AS viewer_joined
+           FROM night_participants
+           WHERE night_id = %s AND status = 'joined'""",
+        (g.user["user_id"] if g.user else None, night_id), one=True,
+    )
     sessions = query(
         """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
                   g.game_id, g.name AS game_name, u.username AS brought_by,
@@ -364,7 +368,8 @@ def night_detail(night_id):
     )
     is_host = bool(g.user) and g.user["user_id"] == night["host_id"]
     can_manage = bool(g.user) and _can_manage_sessions(night_id, g.user["user_id"])
-    return render_template("nights/detail.html", night=night, joined=joined, sessions=sessions,
+    return render_template("nights/detail.html", night=night, joined=participation["joined"],
+                           viewer_joined=participation["viewer_joined"], sessions=sessions,
                            is_host=is_host, can_manage=can_manage, now=datetime.now())
 
 

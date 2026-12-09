@@ -73,7 +73,8 @@
         {% if night.gender_restriction %} · {{ night.gender_restriction }} only{% endif %}
         {% if night.min_experience %} · {{ night.min_experience }} or above{% endif %}{% endif %}
       </span></p>
-      {# Mahmut: join / leave button and co-host management go here #}
+      {% include "participation/_night_actions.html" %}
+      {# Mahmut: co-host management goes here #}
 
       {% if is_host %}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
