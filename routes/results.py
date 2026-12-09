@@ -8,6 +8,8 @@ from psycopg2 import errors
 
 bp = Blueprint("results", __name__)
 REASONS = ("no_show", "cheating", "harassment", "rude_behavior", "other")
+STATUSES = ("open", "reviewing", "resolved", "dismissed")
+ACTIONS = ("none", "warning", "suspension", "removal")
 
 
 # ---------- leaderboard (Q-01, FR-19) ----------
@@ -238,3 +240,94 @@ def report_player(night_id):
 
     return render_template("results/report.html", night=night, others=others,
                            reasons=REASONS, form=form, errs=errs)
+
+#---
+
+# ---------- admin: reports (FR-20, NFR-02)
+
+def _require_admin():
+    # reports are only for admins (NFR-02); anyone else gets 403
+    if g.user["role"] != "admin":
+        abort(403)
+
+
+@bp.route("/admin/reports")
+@login_required
+def admin_reports():
+    _require_admin()
+    status = request.args.get("status", "open")     # the default tab
+    if status not in STATUSES and status != "all":
+        status = "open"
+
+    reports = query(
+        """SELECT pr.report_id, pr.night_id, pr.reason, pr.status, pr.created_at,
+                  rep.username AS reporter, red.username AS reported
+           FROM player_reports pr
+           JOIN users rep ON rep.user_id = pr.reporter_id
+           JOIN users red ON red.user_id = pr.reported_id
+           WHERE %(status)s = 'all' OR pr.status = %(status)s
+           ORDER BY pr.created_at DESC""",
+        {"status": status},
+    )
+    # how many reports are in each status, for the filter buttons
+    counts = {r["status"]: r["n"] for r in query(
+        "SELECT status, COUNT(*) AS n FROM player_reports GROUP BY status")}
+
+    return render_template("results/admin_reports.html", reports=reports, status=status,
+                           counts=counts, statuses=STATUSES)
+
+
+@bp.route("/admin/reports/<int:report_id>", methods=["GET", "POST"])
+@login_required
+def admin_report(report_id):
+    _require_admin()
+    report = query(
+        """SELECT pr.*, rep.username AS reporter, red.username AS reported,
+                  adm.username AS reviewer,
+                  (SELECT COUNT(*) FROM player_reports x
+                   WHERE x.reported_id = pr.reported_id) AS reports_against
+           FROM player_reports pr
+           JOIN users rep      ON rep.user_id = pr.reporter_id
+           JOIN users red      ON red.user_id = pr.reported_id
+           LEFT JOIN users adm ON adm.user_id = pr.reviewed_by
+           WHERE pr.report_id = %s""",
+        (report_id,), one=True,
+    )
+    if report is None:
+        abort(404)
+
+    errs = {}
+    if request.method == "POST":
+        status = request.form.get("status", "")
+        action = request.form.get("action_taken") or None
+        note = request.form.get("admin_note", "").strip() or None
+        
+        if status not in STATUSES:
+            errs["status"] = "Choose a status."
+        elif status in ("open", "reviewing"):
+            action = None                 # not decided yet, so no action
+        elif status == "dismissed":
+            action = "none"               # dismissed means no action
+        elif action not in ACTIONS:       # resolved: the admin must choose one
+            errs["action_taken"] = "Choose an action to resolve the report."
+
+        if not errs:
+            # resolved_at is set only when the report is closed, and cleared if it's reopened
+            # (the table's CHECK: closed status <=> resolved_at is filled)
+            execute(
+                """UPDATE player_reports
+                   SET status = %(status)s,
+                       action_taken = %(action)s,
+                       admin_note = %(note)s,
+                       reviewed_by = %(me)s,
+                       resolved_at = CASE WHEN %(status)s IN ('resolved', 'dismissed')
+                                          THEN COALESCE(resolved_at, CURRENT_TIMESTAMP) END
+                   WHERE report_id = %(id)s""",
+                {"status": status, "action": action, "note": note,
+                 "me": g.user["user_id"], "id": report_id},
+            )
+            flash("Report updated.", "success")
+            return redirect(url_for("results.admin_report", report_id=report_id))
+
+    return render_template("results/admin_report.html", r=report, errs=errs,
+                           statuses=STATUSES, actions=ACTIONS)

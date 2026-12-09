@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Report #{{ r.report_id }} · Admin{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top auth">
+    <span class="kicker">Admin · Night {{ r.night_id }}</span>
+    <h2 class="page-title">Report #{{ r.report_id }}</h2>
+    <p class="sub"><a class="link" href="{{ url_for('results.admin_reports') }}">← All reports</a></p>
+
+    <table class="tbl" style="margin-top:16px;">
+      <tr><th>Reported</th><td><b>{{ r.reported }}</b> ({{ r.reports_against }} report(s) in total)</td></tr>
+      <tr><th>By</th><td>{{ r.reporter }}</td></tr>
+      <tr><th>Reason</th><td>{{ r.reason.replace('_', ' ') }}</td></tr>
+      <tr><th>What happened</th><td>{{ r.description }}</td></tr>
+      <tr><th>Sent</th><td>{{ r.created_at.strftime('%d %b %Y %H:%M') }}</td></tr>
+      <tr><th>Reviewer</th><td>{{ r.reviewer or '—' }}</td></tr>
+      <tr><th>Closed</th><td>{{ r.resolved_at.strftime('%d %b %Y %H:%M') if r.resolved_at else '—' }}</td></tr>
+    </table>
+
+    <form class="form" method="post" novalidate>
+      <div class="field {{ 'bad' if errs.status }}">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for st in statuses %}
+          <option value="{{ st }}" {{ 'selected' if r.status == st }}>{{ st|capitalize }}</option>
+          {% endfor %}
+        </select>
+        {% if errs.status %}<div class="err">{{ errs.status }}</div>{% endif %}
+      </div>
+
+      <div class="field {{ 'bad' if errs.action_taken }}">
+        <label for="action_taken">Action</label>
+        <select id="action_taken" name="action_taken">
+          {% for a in actions %}
+          <option value="{{ a }}" {{ 'selected' if r.action_taken == a }}>{{ a|capitalize }}</option>
+          {% endfor %}
+        </select>
+        {% if errs.action_taken %}<div class="err">{{ errs.action_taken }}</div>{% endif %}
+      </div>
+
+      <div class="field wide">
+        <label for="admin_note">Admin note</label>
+        <textarea id="admin_note" name="admin_note" rows="3"
+                  style="width:100%; padding:11px 13px; border-radius:8px; border:1px solid var(--line-soft); background:rgba(5,9,35,.6); color:inherit; font:inherit;">{{ r.admin_note or '' }}</textarea>
+      </div>
+
+      <div class="wide"><button class="btn">Save review</button></div>
+    </form>
+  </div>
+</div></section>
+
+<script>
+  const st = document.getElementById("status"), act = document.getElementById("action_taken");
+  function sync() {
+    act.disabled = st.value !== "resolved";
+    if (st.value === "open" || st.value === "reviewing") act.value = "none";
+    if (st.value === "dismissed") act.value = "none";
+  }
+  st.addEventListener("change", sync); sync();
+</script>
+{% endblock %}
