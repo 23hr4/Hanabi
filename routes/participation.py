@@ -12,6 +12,8 @@ CRUD_DIR = Path(__file__).resolve().parent.parent / "sql" / "crud"
 LOCK_NIGHT_SQL, JOIN_NIGHT_SQL, _ = (CRUD_DIR / "participation.sql").read_text(encoding="utf-8").split(";", 2)
 LEAVE_NIGHT_SQL = (CRUD_DIR / "leave_night.sql").read_text(encoding="utf-8").split(";", 2)[1]
 PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, _ = (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 2)
+RESERVE_SEAT_SQL, CANCEL_SEAT_SQL, _ = (CRUD_DIR / "session_seats.sql").read_text(encoding="utf-8").split(";", 2)
+Q07 = (CRUD_DIR.parent / "queries" / "q07_seat_availability.sql").read_text(encoding="utf-8")
 
 
 def add_participant(cur, night_id, user_id):
@@ -109,4 +111,70 @@ def remove_co_host(night_id, user_id):
         flash("Co-host removed.", "success")
     else:
         flash("Could not remove this co-host. Check that the night is open.", "error")
+    return redirect(url_for("nights.night_detail", night_id=night_id))
+
+
+def _lock_session_for_reservation(cur, session_id):
+    # Lock the night first so bookings in different sessions can't overlap.
+    cur.execute("""
+        SELECT n.night_id
+        FROM game_sessions s
+        JOIN game_nights n ON n.night_id = s.night_id
+        WHERE s.session_id = %s
+        FOR UPDATE OF n
+    """, (session_id,))
+    night = cur.fetchone()
+    if night is None:
+        abort(404)
+
+    cur.execute("SELECT session_id FROM game_sessions WHERE session_id = %s FOR UPDATE", (session_id,))
+    if cur.fetchone() is None:
+        abort(404)
+    return night["night_id"]
+
+
+@bp.route("/sessions/<int:session_id>/reserve", methods=["POST"])
+@login_required
+def reserve_seat(session_id):
+    params = {"session_id": session_id, "user_id": g.user["user_id"]}
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        night_id = _lock_session_for_reservation(cur, session_id)
+        cur.execute(Q07, params)
+        availability = cur.fetchone()
+        if not availability["joined_night"]:
+            abort(403)
+
+        if availability["can_reserve"]:
+            cur.execute(RESERVE_SEAT_SQL, params)
+            if cur.fetchone():
+                flash("You reserved a seat.", "success")
+            else:
+                flash("You already have a seat in this session.", "error")
+        elif not availability["session_open"]:
+            flash("This session is closed for reservations.", "error")
+        elif availability["already_reserved"]:
+            flash("You already have a seat in this session.", "error")
+        elif not availability["has_space"]:
+            flash("This session is full.", "error")
+        else:
+            flash("This session overlaps one of your reservations.", "error")
+
+    return redirect(url_for("nights.night_detail", night_id=night_id))
+
+
+@bp.route("/sessions/<int:session_id>/cancel-reservation", methods=["POST"])
+@login_required
+def cancel_reservation(session_id):
+    params = {"session_id": session_id, "user_id": g.user["user_id"]}
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        night_id = _lock_session_for_reservation(cur, session_id)
+        cur.execute(CANCEL_SEAT_SQL, params)
+        cancelled = cur.fetchone()
+
+    if cancelled:
+        flash("Your reservation was cancelled.", "success")
+    else:
+        flash("You can only cancel your own reservation before the session starts.", "error")
     return redirect(url_for("nights.night_detail", night_id=night_id))
