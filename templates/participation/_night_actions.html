@@ -1,0 +1,13 @@
+{% if g.user and viewer_joined and not is_host and night.status in ('scheduled', 'ongoing') %}
+<form method="post" action="{{ url_for('participation.leave_night', night_id=night.night_id) }}" style="margin-top:14px">
+  <button class="btn ghost sm" type="submit">Leave night</button>
+</form>
+{% elif not viewer_joined and not is_host and night.status == 'scheduled' and night.starts_at > now and joined < night.capacity %}
+  {% if g.user %}
+  <form method="post" action="{{ url_for('participation.join_night', night_id=night.night_id) }}" style="margin-top:14px">
+    <button class="btn sm" type="submit">Join night</button>
+  </form>
+  {% else %}
+  <a class="btn sm" href="{{ url_for('users.login', next=url_for('nights.night_detail', night_id=night.night_id)) }}" style="margin-top:14px">Log in to join</a>
+  {% endif %}
+{% endif %}

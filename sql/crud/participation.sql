@@ -1,6 +1,6 @@
 -- Join a night (FR-13). Execute these separately in one Read Committed transaction.
 -- Parameters: night_id, user_id. The night lock keeps the capacity check current.
-SELECT night_id
+SELECT night_id, host_id
 FROM game_nights
 WHERE night_id = %(night_id)s
 FOR UPDATE;
