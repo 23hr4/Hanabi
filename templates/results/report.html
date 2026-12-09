@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Report a player{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top auth">
+    <span class="kicker">Night {{ night.night_id }}</span>
+    <h2 class="page-title">Report a player</h2>
+    <p class="sub">Only admins can see reports.</p>
+
+    {% if others %}
+    <form class="form" method="post" novalidate>
+      <div class="field wide {{ 'bad' if errs.reported_id }}">
+        <label for="reported_id">Player</label>
+        <select id="reported_id" name="reported_id">
+          <option value="">Choose…</option>
+          {% for o in others %}
+          <option value="{{ o.user_id }}" {{ 'selected' if form.reported_id == o.user_id|string }}>{{ o.username }}</option>
+          {% endfor %}
+        </select>
+        {% if errs.reported_id %}<div class="err">{{ errs.reported_id }}</div>{% endif %}
+      </div>
+
+      <div class="field wide {{ 'bad' if errs.reason }}">
+        <label for="reason">Reason</label>
+        <select id="reason" name="reason">
+          <option value="">Choose…</option>
+          {% for r in reasons %}
+          <option value="{{ r }}" {{ 'selected' if form.reason == r }}>{{ r.replace('_', ' ')|capitalize }}</option>
+          {% endfor %}
+        </select>
+        {% if errs.reason %}<div class="err">{{ errs.reason }}</div>{% endif %}
+      </div>
+
+      <div class="field wide {{ 'bad' if errs.description }}">
+        <label for="description">What happened?</label>
+        <textarea id="description" name="description" rows="5"
+                  style="width:100%; padding:11px 13px; border-radius:8px; border:1px solid var(--line-soft); background:rgba(5,9,35,.6); color:inherit; font:inherit;">{{ form.description }}</textarea>
+        {% if errs.description %}<div class="err">{{ errs.description }}</div>{% endif %}
+      </div>
+
+      <div class="wide"><button class="btn">Send report</button></div>
+    </form>
+    {% else %}
+      <p>There are no other players in this night.</p>
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}

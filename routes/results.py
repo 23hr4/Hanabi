@@ -7,6 +7,7 @@ from routes.users import login_required            # Şevval's login
 from psycopg2 import errors  
 
 bp = Blueprint("results", __name__)
+REASONS = ("no_show", "cheating", "harassment", "rude_behavior", "other")
 
 
 # ---------- leaderboard (Q-01, FR-19) ----------
@@ -56,7 +57,7 @@ def _get_session_or_404(session_id):
     return s
 
 
-# ---------- score sheet: see and enter scores (FR-17) 
+# ---------- score sheet, see and enter scores (FR-17) 
 
 @bp.route("/sessions/<int:session_id>/scores", methods=["GET", "POST"])
 @login_required
@@ -168,3 +169,72 @@ def finalize(session_id):
     else:
         flash("Results are final. The leaderboard is updated.", "success")
     return redirect(url_for("results.scores", session_id=session_id))
+
+
+
+#---
+# ---------- report a player (FR-20) 
+
+@bp.route("/nights/<int:night_id>/report", methods=["GET", "POST"])
+@login_required
+def report_player(night_id):
+    me = g.user["user_id"]
+    night = query("SELECT night_id, status, starts_at FROM game_nights WHERE night_id = %s",
+                  (night_id,), one=True)
+    if night is None:
+        abort(404)
+
+    # only someone who took part in the night can report (403 otherwise)
+    if query("SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s",
+             (night_id, me), one=True) is None:
+        abort(403)
+
+    # the other participants of this night, for the dropdown
+    others = query(
+        """SELECT u.user_id, u.username
+           FROM night_participants np
+           JOIN users u ON u.user_id = np.user_id
+           WHERE np.night_id = %s AND np.user_id <> %s
+           ORDER BY u.username""",
+        (night_id, me),
+    )
+
+    form = request.form.to_dict() if request.method == "POST" else {}
+    errs = {}
+
+    if request.method == "POST":
+        reported = request.form.get("reported_id", type=int)
+        reason = form.get("reason", "")
+        description = form.get("description", "").strip()
+
+        # server-side checks (NFR-05), shown next to each field (NFR-06)
+        if reported not in [o["user_id"] for o in others]:
+            errs["reported_id"] = "Choose a player from this night."
+        if reason not in REASONS:
+            errs["reason"] = "Choose a reason."
+        if not 10 <= len(description) <= 1000:
+            errs["description"] = "Describe what happened (10–1000 characters)."
+
+        if not errs:
+            try:
+                # the CRUD insert, both players must be participants of the night
+                row = execute(
+                    """INSERT INTO player_reports (night_id, reporter_id, reported_id, reason, description)
+                       SELECT %s, %s, %s, %s, %s
+                       WHERE EXISTS (SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s)
+                         AND EXISTS (SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s)
+                       RETURNING report_id""",
+                    (night_id, me, reported, reason, description,
+                     night_id, me, night_id, reported),
+                )
+            except errors.UniqueViolation:       # player_reports_once_uq
+                errs["reported_id"] = "You already reported this player for this night."
+            else:
+                if row is None:
+                    flash("Both players must be part of this night.", "error")
+                else:
+                    flash("Thank you. An admin will review your report.", "success")
+                    return redirect(url_for("results.report_player", night_id=night_id))
+
+    return render_template("results/report.html", night=night, others=others,
+                           reasons=REASONS, form=form, errs=errs)
