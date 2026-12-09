@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "nights/_macros.html" import status_chip %}
+{% block title %}{{ night.title }}{% endblock %}
+{% block content %}
+{% set colors = ['--red', '--yellow', '--green', '--blue', '--white'] %}
+<section class="s"><div class="wrap">
+  <a class="sub" href="{{ url_for('nights.list_nights') }}">← All nights</a>
+  <div class="sec-head" style="margin-top:10px">
+    <div>
+      <span class="kicker">{{ night.starts_at.strftime('%A, %d %B %Y') }}</span>
+      <h2>{{ night.title }}</h2>
+      <p>by {{ night.host_username }} · {{ night.venue_name }}</p>
+    </div>
+    {{ status_chip(night.status) }}
+  </div>
+
+  <div class="split">
+    {# ---------- sessions ---------- #}
+    <div class="card pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h4>Sessions</h4>
+        {% if can_manage and night.status in ('scheduled', 'ongoing') %}
+        <a class="btn sm" href="{{ url_for('nights.new_session', night_id=night.night_id) }}">+ Add session</a>
+        {% endif %}
+      </div>
+      <div class="sessions">
+        {% for s in sessions %}
+        <div class="sess" style="--c:var({{ colors[s.game_id % 5] }}){{ ';opacity:.55' if s.status == 'cancelled' }}">
+          <div class="hcard"><b>{{ s.game_name[0] }}</b></div>
+          <div>
+            <h5>{{ s.game_name }}</h5>
+            <div class="info">
+              <span>{{ s.starts_at.strftime('%H:%M') }} – {{ s.est_end_at.strftime('%H:%M') }}</span>
+              <span>{{ s.reserved }} / {{ s.capacity }} seats</span>
+              <span>brought by {{ s.brought_by }}</span>
+            </div>
+            {% if can_manage and s.status in ('planned', 'in_progress') and night.status in ('scheduled', 'ongoing') %}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+              {% if s.status == 'planned' and night.status == 'ongoing' and s.starts_at <= now %}
+              <form method="post" action="{{ url_for('nights.start_session', session_id=s.session_id) }}"><button class="btn sm">Start</button></form>
+              {% endif %}
+              {% if s.status == 'planned' %}
+              <a class="btn ghost sm" href="{{ url_for('nights.edit_session', session_id=s.session_id) }}">Edit</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('nights.cancel_session', session_id=s.session_id) }}"
+                    onsubmit="return confirm('Cancel this session? Its reserved seats are cancelled too.')"><button class="btn ghost sm">Cancel</button></form>
+            </div>
+            {% endif %}
+            {# Mahmut: reserve / cancel seat and check-in buttons go here #}
+          </div>
+          {{ status_chip(s.status) }}
+        </div>
+        {% else %}
+        <p class="sub">No sessions yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ---------- night info + host actions ---------- #}
+    <div class="card pad gold-top">
+      <h4>Details</h4>
+      <div class="stats" style="margin:14px 0">
+        <div class="stat"><b>{{ joined }}</b><span>joined</span></div>
+        <div class="stat"><b>{{ night.capacity - joined }}</b><span>open places</span></div>
+        <div class="stat"><b>{{ sessions|rejectattr('status', 'equalto', 'cancelled')|list|length }}</b><span>sessions</span></div>
+      </div>
+      <p><b>When</b><br><span class="sub">{{ night.starts_at.strftime('%d %b %Y, %H:%M') }} – {{ night.ends_at.strftime('%H:%M') }}</span></p>
+      <p style="margin-top:10px"><b>Where</b><br><span class="sub">{{ night.venue_name }}, {{ night.address }}, {{ night.city }}</span></p>
+      {% if night.description %}<p style="margin-top:10px" class="sub">{{ night.description }}</p>{% endif %}
+      <p style="margin-top:10px"><b>Who can join</b><br><span class="sub">
+        {% if night.min_age is none and night.max_age is none and not night.gender_restriction and not night.min_experience %}Everyone{% else %}
+        {% if night.min_age is not none %}age {{ night.min_age }}+{% endif %}{% if night.max_age is not none %} up to {{ night.max_age }}{% endif %}
+        {% if night.gender_restriction %} · {{ night.gender_restriction }} only{% endif %}
+        {% if night.min_experience %} · {{ night.min_experience }} or above{% endif %}{% endif %}
+      </span></p>
+      {# Mahmut: join / leave button and co-host management go here #}
+
+      {% if is_host %}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
+        {% if night.status == 'scheduled' %}
+          {% if night.starts_at <= now %}
+          <form method="post" action="{{ url_for('nights.start_night', night_id=night.night_id) }}"><button class="btn">Start night</button></form>
+          {% endif %}
+          <a class="btn ghost" href="{{ url_for('nights.edit_night', night_id=night.night_id) }}">Edit</a>
+          <form method="post" action="{{ url_for('nights.cancel_night', night_id=night.night_id) }}"
+                onsubmit="return confirm('Cancel this night? Its sessions and seats are cancelled too.')"><button class="btn ghost">Cancel night</button></form>
+        {% elif night.status == 'ongoing' %}
+          <form method="post" action="{{ url_for('nights.complete_night', night_id=night.night_id) }}"
+                onsubmit="return confirm('Complete the night? Sessions nobody checked in to will be cancelled.')"><button class="btn">Complete night</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div></section>
+{% endblock %}

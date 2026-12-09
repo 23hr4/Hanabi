@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "nights/_macros.html" import field, select %}
+{% block title %}{{ 'Edit session' if session else 'Add session' }}{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap" style="max-width:760px">
+  <a class="sub" href="{{ url_for('nights.night_detail', night_id=night.night_id) }}">← {{ night.title }}</a>
+  <div class="card pad gold-top" style="margin-top:10px">
+    <span class="kicker">{{ 'Edit session' if session else 'New session' }}</span>
+    <h2 class="page-title">{{ night.title }}</h2>
+    <p class="sub">The night runs {{ night.starts_at.strftime('%d %b %Y, %H:%M') }} – {{ night.ends_at.strftime('%d %b %H:%M') }} · capacity {{ night.capacity }}</p>
+    {% if errors %}<p class="sub" style="color:var(--vermilion);margin-top:8px">Please fix the fields marked below.</p>{% endif %}
+
+    {% if not copies %}
+    <p style="margin-top:18px">Nobody can bring a game yet: the host (or a co-host who brings games) needs games in their library.</p>
+    {% else %}
+    <form method="post" class="form" novalidate>
+      {% set options = [] %}
+      {% for c in copies %}{% set _ = options.append((c.owned_game_id, c.name ~ ' (' ~ c.min_players ~ '–' ~ c.max_players ~ ' players) · ' ~ c.owner)) %}{% endfor %}
+      {{ select('owned_game_id', 'Game (whose copy)', values, errors, options, empty='Pick a game…', wide=true) }}
+      {{ field('starts_at', 'Starts', values, errors, type='datetime-local', attrs='required') }}
+      {{ field('est_end_at', 'Ends (estimated)', values, errors, type='datetime-local', attrs='required') }}
+      {{ field('capacity', 'Seats', values, errors, type='number', attrs='min="1" required') }}
+      <div></div>
+      <div class="wide" style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn">{{ 'Save changes' if session else 'Add session' }}</button>
+        <a class="btn ghost" href="{{ url_for('nights.night_detail', night_id=night.night_id) }}">Cancel</a>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}

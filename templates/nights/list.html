@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "nights/_macros.html" import status_chip %}
+{% block title %}Game nights{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+
+  {% if g.user and (my_nights or can_host) %}
+  <div class="sec-head">
+    <div><span class="kicker">Hosting</span><h2>My nights</h2></div>
+    {% if can_host %}<a class="btn" href="{{ url_for('nights.new_night') }}">+ Host a night</a>{% endif %}
+  </div>
+  <div class="card pad" style="margin-bottom:60px">
+    {% for n in my_nights %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;{{ 'border-top:1px solid var(--line-soft)' if not loop.first }}">
+      <div>
+        <a href="{{ url_for('nights.night_detail', night_id=n.night_id) }}"><b>{{ n.title }}</b></a>
+        <div class="sub">{{ n.starts_at.strftime('%d %b %Y, %H:%M') }} · {{ n.joined }} / {{ n.capacity }} joined</div>
+      </div>
+      {{ status_chip(n.status) }}
+    </div>
+    {% else %}
+    <p class="sub">You have no upcoming nights. Host one!</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="sec-head">
+    <div><span class="kicker">Game nights</span><h2>Nights with open seats</h2></div>
+  </div>
+
+  <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:24px">
+    <div class="field"><label for="city">City / district</label>
+      <input id="city" name="city" value="{{ filters.get('city', '') }}" placeholder="e.g. Kadıköy"></div>
+    <div class="field{{ ' bad' if errors.date_from }}"><label for="date_from">From</label>
+      <input id="date_from" name="date_from" type="date" value="{{ filters.get('date_from', '') }}">
+      {% if errors.date_from %}<div class="err">{{ errors.date_from }}</div>{% endif %}</div>
+    <div class="field{{ ' bad' if errors.date_to }}"><label for="date_to">To</label>
+      <input id="date_to" name="date_to" type="date" value="{{ filters.get('date_to', '') }}">
+      {% if errors.date_to %}<div class="err">{{ errors.date_to }}</div>{% endif %}</div>
+    <div class="field"><label for="game_id">Game</label>
+      <select id="game_id" name="game_id">
+        <option value="">Any game</option>
+        {% for gm in games %}<option value="{{ gm.game_id }}" {{ 'selected' if filters.get('game_id') == gm.game_id|string }}>{{ gm.name }}</option>{% endfor %}
+      </select></div>
+    <button class="btn sm">Filter</button>
+    {% if filters %}<a class="btn ghost sm" href="{{ url_for('nights.list_nights') }}">Clear</a>{% endif %}
+  </form>
+
+  <p class="sub" style="margin-bottom:18px">{{ nights|length }} night{{ 's' if nights|length != 1 }} found</p>
+  <div class="nights">
+    {% for n in nights %}
+    <a class="card night" href="{{ url_for('nights.night_detail', night_id=n.night_id) }}">
+      <div class="top">
+        <div class="date"><small>{{ n.starts_at.strftime('%b')|upper }}</small><b>{{ n.starts_at.day }}</b></div>
+        <div>
+          <h3>{{ n.title }}</h3>
+          <div class="host">by {{ n.host_username }} · {{ n.venue_name }}</div>
+        </div>
+      </div>
+      <div class="seats"><span>{{ n.joined }} / {{ n.capacity }} joined</span><span>{{ n.open_seats }} open</span></div>
+      <div class="bar"><i style="width:{{ (100 * n.joined / n.capacity)|round|int }}%"></i></div>
+      <div class="foot">
+        <span class="sub">{{ n.starts_at.strftime('%a %H:%M') }} – {{ n.ends_at.strftime('%H:%M') }}</span>
+        <span class="chip">{{ n.city }}</span>
+      </div>
+    </a>
+    {% else %}
+    <p class="sub">No nights match these filters.</p>
+    {% endfor %}
+  </div>
+</div></section>
+{% endblock %}
