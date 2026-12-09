@@ -27,3 +27,20 @@ ON CONFLICT (night_id, user_id) DO UPDATE
 SET status = 'joined', joined_at = CURRENT_TIMESTAMP, left_at = NULL
 WHERE night_participants.status = 'left'
 RETURNING night_id, user_id, status, joined_at;
+
+-- Check in a player (FR-16). Parameters: session_id, user_id, checked_in_by.
+UPDATE session_seats seat
+SET attendance = 'checked_in',
+    checked_in_at = CURRENT_TIMESTAMP,
+    checked_in_by = %(checked_in_by)s
+FROM game_sessions s
+JOIN game_nights n ON n.night_id = s.night_id
+WHERE seat.session_id = s.session_id
+  AND seat.session_id = %(session_id)s
+  AND seat.user_id = %(user_id)s
+  AND seat.status = 'reserved'
+  AND seat.attendance <> 'checked_in'
+  AND s.starts_at <= CURRENT_TIMESTAMP
+  AND s.status <> 'cancelled'
+  AND n.status <> 'cancelled'
+RETURNING seat.session_id, seat.user_id, seat.attendance, seat.checked_in_at, seat.checked_in_by;

@@ -10,5 +10,6 @@ CREATE TABLE session_seats (
 
     PRIMARY KEY (session_id, user_id),
     CONSTRAINT session_seats_status_ck CHECK (status IN ('reserved', 'cancelled')),
-    CONSTRAINT session_seats_attendance_ck CHECK (attendance IN ('pending', 'checked_in', 'no_show'))
+    CONSTRAINT session_seats_attendance_ck CHECK (attendance IN ('pending', 'checked_in', 'no_show')),
+    CONSTRAINT session_seats_cancelled_attendance_ck CHECK (status <> 'cancelled' OR attendance = 'pending')
 );
