@@ -1,0 +1,27 @@
+{# Form fields with the error message right under the field (NFR-06). #}
+{% macro field(name, label, values, errors, type="text", wide=false, attrs="") %}
+<div class="field{{ ' bad' if errors.get(name) }}{{ ' wide' if wide }}">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name, '') }}" {{ attrs|safe }}>
+  {% if errors.get(name) %}<div class="err">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, values, errors, options, empty=None, wide=false) %}
+<div class="field{{ ' bad' if errors.get(name) }}{{ ' wide' if wide }}">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}">
+    {% if empty is not none %}<option value="">{{ empty }}</option>{% endif %}
+    {% for value, text in options %}
+    <option value="{{ value }}" {{ 'selected' if values.get(name, '')|string == value|string }}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="err">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro status_chip(status) %}
+{% set colors = {'scheduled': '--blue', 'ongoing': '--vermilion', 'completed': '--green', 'cancelled': '--faint',
+                 'planned': '--blue', 'in_progress': '--vermilion', 'finalized': '--green'} %}
+<span class="chip" style="--c:var({{ colors.get(status, '--gold') }})">{{ status|replace('_', ' ') }}</span>
+{% endmacro %}
