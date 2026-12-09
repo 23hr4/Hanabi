@@ -91,10 +91,18 @@ def cancel_empty_sessions(cur, night_id=None):
 
 
 def _cancel_reserved_seats(cur, session_ids):
-    """A cancelled session keeps no reserved seats (so seat counts stay right)."""
+    """A cancelled session keeps no reserved seats (so seat counts stay right).
+    A cancelled seat must have attendance = 'pending' (Mahmut's CHECK, TA note 3),
+    so any check-in on it is cleared too."""
     if session_ids:
         cur.execute(
-            "UPDATE session_seats SET status = 'cancelled' WHERE session_id = ANY(%s) AND status = 'reserved'",
+            """UPDATE session_seats
+               SET status = 'cancelled',
+                   attendance = 'pending',
+                   checked_in_at = NULL,
+                   checked_in_by = NULL
+               WHERE session_id = ANY(%s)
+                 AND status = 'reserved'""",
             (list(session_ids),),
         )
 
