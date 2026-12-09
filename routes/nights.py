@@ -538,7 +538,6 @@ def complete_night(night_id):
     """ongoing -> completed, as ONE transaction (TA notes 1 and 2):
     1. the night becomes 'completed'
     2. its sessions that nobody played become 'cancelled'
-    3. the streaks of the players who checked in are updated (Şevval's function)
     If any step fails, nothing is saved.
     """
     _require_user()
@@ -562,10 +561,6 @@ def complete_night(night_id):
             return _detail(night_id)
 
         cancelled = cancel_empty_sessions(cur, night_id)
-
-        # TODO will be uncommented when Şevval's streak function is in main.
-        # from routes.users import update_streaks
-        # update_streaks(cur, night_id)
 
     msg = "The night is completed."
     if cancelled:
