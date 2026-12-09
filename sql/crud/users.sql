@@ -17,7 +17,7 @@ WHERE email = LOWER(%s) OR username = %s;
 
 -- R: public profile (FR-02). No e-mail, birth_date or gender here (NFR-02).
 SELECT user_id, username, full_name, photo_url, bio, experience_level,
-       hosting_enabled, current_streak, longest_streak, created_at
+       hosting_enabled, created_at
 FROM users
 WHERE username = %s AND account_status = 'active';
 

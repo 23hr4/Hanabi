@@ -1,6 +1,5 @@
 -- users: registered members (players, hosts, admins): login, profile,
--- eligibility data (birth date, gender, experience), role, hosting flag
--- and attendance-streak state.
+-- eligibility data (birth date, gender, experience), role and hosting flag.
 -- Owner: Şevval Tüfekçi · FR-01, FR-02, FR-03 · NFR-01, NFR-02
 --
 -- Notes
@@ -9,7 +8,9 @@
 --   shown on a public page (NFR-02).
 -- * Users are not deleted, rather "soft-deleted"; account_status is set to 'suspended' or 'removed'
 --   so past nights, seats and scores stay consistent.
--- * The streak columns are updated when a night is marked completed (FR-03).
+-- * Attendance streaks (FR-03) are NOT stored here: they are derived data, so they are
+--   computed from session_seats + game_nights by Q-10 (sql/queries/q10_streaks.sql).
+--   Storing them as well would keep the same fact twice.
 CREATE TABLE users (
     user_id           SERIAL PRIMARY KEY,
     email             VARCHAR(255)  NOT NULL,
@@ -24,9 +25,6 @@ CREATE TABLE users (
     role              VARCHAR(10)   NOT NULL DEFAULT 'member',
     hosting_enabled   BOOLEAN       NOT NULL DEFAULT FALSE,
     account_status    VARCHAR(10)   NOT NULL DEFAULT 'active',
-    current_streak    INT           NOT NULL DEFAULT 0,
-    longest_streak    INT           NOT NULL DEFAULT 0,
-    last_attended_on  DATE,                                  -- last checked-in completed night
     created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT users_email_uq        UNIQUE (email),
@@ -35,7 +33,5 @@ CREATE TABLE users (
     CONSTRAINT users_gender_ck       CHECK (gender IN ('female', 'male', 'other')),
     CONSTRAINT users_experience_ck   CHECK (experience_level IN ('beginner', 'intermediate', 'expert')),
     CONSTRAINT users_role_ck         CHECK (role IN ('member', 'admin')),
-    CONSTRAINT users_status_ck       CHECK (account_status IN ('active', 'suspended', 'removed')),
-    CONSTRAINT users_current_streak_ck CHECK (current_streak >= 0),
-    CONSTRAINT users_longest_streak_ck CHECK (longest_streak >= current_streak)
+    CONSTRAINT users_status_ck       CHECK (account_status IN ('active', 'suspended', 'removed'))
 );
