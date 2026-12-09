@@ -8,7 +8,7 @@ TODAY = datetime(2026, 11, 29)           # "now" for the sample data
 PAST_FROM = date(2024, 12, 1)            # completed / cancelled nights: last two years
 FUTURE_FROM, FUTURE_TO = date(2026, 12, 5), date(2027, 3, 31)   # upcoming nights
 
-N_COMPLETED, N_UPCOMING, N_CANCELLED = 260, 30, 10
+N_COMPLETED, N_UPCOMING, N_CANCELLED = 1300, 100, 50   # more data for the speed tests (NFR)
 
 # Istanbul districts and a few streets in each (venues are invented, not real businesses)
 DISTRICTS = {
@@ -114,8 +114,8 @@ def seed_sessions(cur):
     cur.execute("SELECT night_id, host_id, starts_at, ends_at, capacity, status FROM game_nights ORDER BY night_id")
     nights = cur.fetchall()
 
-    # copies each night can use: the host's + those of co-hosts who bring games.
-    # ponytail: until Mahmut's co_hosts table is in main, only the host's games are used.
+    # Past sessions stay 'planned' here: Zeynep's results seed finalizes the
+    # played ones, and close_past_sessions() cancels the ones nobody played.
     cur.execute("SELECT to_regclass('public.co_hosts') IS NOT NULL AS ok")
     if cur.fetchone()["ok"]:
         cur.execute(
@@ -184,3 +184,11 @@ def seed_sessions(cur):
             total += 1
             made += 1
     print(f"      {total} game sessions" + (f" ({skipped} nights had no games to play)" if skipped else ""))
+
+
+def close_past_sessions(cur):
+    """Runs after the seats are seeded: in completed nights, sessions where
+    nobody checked in become 'cancelled', with the same function the "Complete night"
+    button uses, so sample data and the app follow the same rule."""
+    from routes.nights import cancel_empty_sessions
+    print(f"      {cancel_empty_sessions(cur)} past sessions without checked-in players cancelled")

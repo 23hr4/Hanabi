@@ -73,3 +73,60 @@ WHERE s.session_id = %s
   AND n.host_id = %s
   AND s.status IN ('planned', 'in_progress')
 RETURNING s.session_id;
+
+
+-- Status changes --------------------------------------------------
+-- Used by routes/nights.py. Each UPDATE repeats all its rules in the WHERE, so
+-- zero rows updated = a rule failed (not the host, wrong status, too early).
+--
+--   game_nights:   scheduled -> ongoing -> completed   (or scheduled -> cancelled)
+--   game_sessions: planned -> in_progress -> finalized (or -> cancelled)
+
+-- Start night: scheduled -> ongoing, only once the start time has come
+-- params: night_id, host_id
+UPDATE game_nights
+SET status = 'ongoing'
+WHERE night_id = %s
+  AND host_id = %s
+  AND status = 'scheduled'
+  AND starts_at <= now()
+RETURNING night_id;
+
+-- Complete night: ongoing -> completed. ONE transaction with the two statements below.
+-- params: night_id, host_id
+UPDATE game_nights
+SET status = 'completed'
+WHERE night_id = %s
+  AND host_id = %s
+  AND status = 'ongoing'
+RETURNING night_id;
+
+-- (same transaction) sessions of a completed night that nobody checked in to -> cancelled.
+-- night_id = NULL does it for every completed night (seed step close_past_sessions).
+-- then (same transaction) Şevval's streak update for the night's checked-in players.
+-- params: night_id
+UPDATE game_sessions s
+SET status = 'cancelled'
+FROM game_nights n
+WHERE n.night_id = s.night_id
+  AND n.status = 'completed'
+  AND (%(night_id)s::int IS NULL OR s.night_id = %(night_id)s::int)
+  AND s.status IN ('planned', 'in_progress')
+  AND NOT EXISTS (SELECT 1
+                  FROM session_seats ss
+                  WHERE ss.session_id = s.session_id
+                    AND ss.status = 'reserved'
+                    AND ss.attendance = 'checked_in');
+
+-- Start session: planned -> in_progress (host or a co-host with manages_sessions;
+-- the route checks that). The night must be ongoing and the start time must have come.
+-- params: session_id
+UPDATE game_sessions s
+SET status = 'in_progress'
+FROM game_nights n
+WHERE s.session_id = %s
+  AND n.night_id = s.night_id
+  AND n.status = 'ongoing'
+  AND s.status = 'planned'
+  AND s.starts_at <= now()
+RETURNING s.session_id;
