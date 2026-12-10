@@ -41,7 +41,17 @@ def seed_results(cur):
              seat["host_id"], seat["est_end_at"])
         )
 
-    # set the ranks, the winners and their points
+
+    # keep the last 3 completed nights unfinalized, so the score entry and Finalize pages have sessions to test on
+    cur.execute("""
+        SELECT night_id FROM game_nights
+        WHERE status = 'completed'
+        ORDER BY ends_at DESC
+        LIMIT 3
+    """)
+    open_nights = [row["night_id"] for row in cur.fetchall()]
+
+    # set the ranks, the winners and their points (not for the open nights)
     cur.execute("""
         -- common table expression
         WITH ranked AS (
@@ -53,6 +63,7 @@ def seed_results(cur):
             JOIN game_sessions gs ON gs.session_id = sr.session_id
             JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
             JOIN games g          ON g.game_id = og.game_id
+            WHERE gs.night_id <> ALL(%s)   -- skip the open nights
         )
 
         UPDATE session_results r
@@ -63,7 +74,7 @@ def seed_results(cur):
         FROM ranked
         WHERE r.session_id = ranked.session_id 
              AND r.user_id = ranked.user_id;
-    """)
+    """, (open_nights,))
 
     # mark the sessions with set ranks, winners and points as finalized (Sudenaz's helper)
     cur.execute("""
@@ -71,15 +82,16 @@ def seed_results(cur):
         FROM session_results sr
         JOIN game_sessions gs ON gs.session_id = sr.session_id
         JOIN game_nights n    ON n.night_id = gs.night_id
+        WHERE gs.night_id <> ALL(%s)   -- skip the open nights
         ORDER BY sr.session_id
-    """)
+    """, (open_nights,))
     sessions = cur.fetchall()
 
     count=0
     for session in sessions:
         if mark_session_finalized(cur, session["session_id"], session["host_id"], session["est_end_at"]):
             count += 1
-    print(f"  session_results: {len(seats)} rows, {count} sessions finalized")
+    print(f"  session_results: {len(seats)} rows, {count} sessions finalized, nights {open_nights} left open")
 
 
 # ---------------- seed_reports 

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top">
+    <span class="kicker">Finalized sessions</span>
+    <h2 class="page-title">Leaderboard</h2>
+    <p class="sub">Top 20 players by points.</p>
+
+    <table class="tbl">
+      <thead>
+        <tr><th>#</th><th>Player</th><th>Points</th><th>Wins</th><th>Sessions</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.rank }}</td>
+          <td><b>{{ r.username }}</b></td>
+          <td style="color: var(--gold); font-weight: 700;">{{ r.points|int }}</td>
+          <td>{{ r.wins }}</td>
+          <td>{{ r.games_played }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">No finalized results yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></section>
+{% endblock %}

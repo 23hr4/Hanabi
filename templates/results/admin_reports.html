@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Reports · Admin{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top">
+    <span class="kicker">Admin</span>
+    <h2 class="page-title">Player reports</h2>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin:16px 0;">
+      {% for st in statuses %}
+      <a class="btn sm {{ '' if status == st else 'ghost' }}"
+         href="{{ url_for('results.admin_reports', status=st) }}">{{ st|capitalize }} ({{ counts.get(st, 0) }})</a>
+      {% endfor %}
+      <a class="btn sm {{ '' if status == 'all' else 'ghost' }}"
+         href="{{ url_for('results.admin_reports', status='all') }}">All</a>
+    </div>
+
+    <table class="tbl">
+      <thead>
+        <tr><th>#</th><th>Reported</th><th>By</th><th>Night</th><th>Reason</th><th>Status</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td><a href="{{ url_for('results.admin_report', report_id=r.report_id) }}">{{ r.report_id }}</a></td>
+          <td><b>{{ r.reported }}</b></td>
+          <td>{{ r.reporter }}</td>
+          <td>{{ r.night_id }}</td>
+          <td>{{ r.reason.replace('_', ' ') }}</td>
+          <td>{{ r.status }}</td>
+          <td>{{ r.created_at.strftime('%d %b %Y') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">No reports here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></section>
+{% endblock %}

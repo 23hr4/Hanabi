@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Scores · Session {{ s.session_id }}{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <div class="card pad gold-top">
+    <span class="kicker">Night {{ s.night_id }} · {{ s.status }}</span>
+    <h2 class="page-title">Session {{ s.session_id }} scores</h2>
+
+    {% if s.status == 'finalized' %}
+      <p class="sub">These results are final and can't be changed.</p>
+      <table class="tbl">
+        <thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Points</th></tr></thead>
+        <tbody>
+          {% for p in players %}
+          <tr>
+            <td>{{ p.final_rank }}{% if p.is_winner %} 🏆{% endif %}</td>
+            <td><b>{{ p.username }}</b></td>
+            <td>{{ p.score }}</td>
+            <td style="color: var(--gold); font-weight: 700;">{{ p.points_awarded|int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    {% elif s.status == 'cancelled' %}
+      <p class="sub">This session was cancelled.</p>
+
+    {% else %}
+      <p class="sub">Enter a score for each checked-in player. You can change them until the host finalizes.</p>
+      {% if players %}
+        <form method="post">
+          <table class="tbl">
+            <thead><tr><th>Player</th><th>Score</th></tr></thead>
+            <tbody>
+              {% for p in players %}
+              <tr>
+                <td><b>{{ p.username }}</b></td>
+                <td class="field">
+                  <input name="score_{{ p.user_id }}" type="number" min="0" step="1"
+                         value="{{ p.score if p.score is not none }}" style="max-width: 140px;">
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div style="margin-top: 18px;"><button class="btn">Save scores</button></div>
+        </form>
+
+        {% if s.host_id == g.user.user_id %}
+          <form method="post" action="{{ url_for('results.finalize', session_id=s.session_id) }}" style="margin-top: 12px;">
+            <button class="btn ghost">Finalize results</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p>No players are checked in to this session.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}
