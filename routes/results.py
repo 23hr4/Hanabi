@@ -80,6 +80,18 @@ def scores(session_id):
     )
 
     if request.method == "POST":
+        # the Delete button of one row (D from sql/crud/results.sql)
+        delete_id = request.form.get("delete_user", type=int)
+        if delete_id is not None:
+            try:
+                execute("DELETE FROM session_results WHERE session_id = %s AND user_id = %s",
+                        (session_id, delete_id))
+            except errors.RaiseException:     # the trigger: session is finalized (NFR-09)
+                flash("This session is finalized, so its scores can't be changed.", "error")
+            else:
+                flash("Score deleted.", "success")
+            return redirect(url_for("results.scores", session_id=session_id))
+
         # read and check every score first (NFR-05: check on the server)
         new_scores = {}
         for p in players:
