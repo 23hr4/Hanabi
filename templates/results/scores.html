@@ -30,7 +30,7 @@
       {% if players %}
         <form method="post">
           <table class="tbl">
-            <thead><tr><th>Player</th><th>Score</th></tr></thead>
+            <thead><tr><th>Player</th><th>Score</th><th></th></tr></thead>
             <tbody>
               {% for p in players %}
               <tr>
@@ -39,12 +39,20 @@
                   <input name="score_{{ p.user_id }}" type="number" min="0" step="1"
                          value="{{ p.score if p.score is not none }}" style="max-width: 140px;">
                 </td>
+                <td>
+                  {% if p.score is not none %}
+                  <!-- belongs to delete-form below, so Enter in a score box still saves -->
+                  <button class="btn sm ghost" form="delete-form" name="delete_user" value="{{ p.user_id }}"
+                          onclick="return confirm('Delete {{ p.username }}\'s score?')">Delete</button>
+                  {% endif %}
+                </td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
           <div style="margin-top: 18px;"><button class="btn">Save scores</button></div>
         </form>
+        <form id="delete-form" method="post"></form>
 
         {% if s.host_id == g.user.user_id %}
           <form method="post" action="{{ url_for('results.finalize', session_id=s.session_id) }}" style="margin-top: 12px;">
