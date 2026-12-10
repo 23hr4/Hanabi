@@ -41,6 +41,6 @@ WHERE seat.session_id = s.session_id
   AND seat.status = 'reserved'
   AND seat.attendance <> 'checked_in'
   AND s.starts_at <= CURRENT_TIMESTAMP
-  AND s.status <> 'cancelled'
-  AND n.status <> 'cancelled'
+  AND s.status IN ('planned', 'in_progress')
+  AND n.status = 'ongoing'
 RETURNING seat.session_id, seat.user_id, seat.attendance, seat.checked_in_at, seat.checked_in_by;
