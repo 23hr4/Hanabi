@@ -1,0 +1,11 @@
+{% if g.user and viewer_joined and night.status in ('scheduled', 'ongoing') and s.status == 'planned' and s.starts_at > now %}
+  {% if s.viewer_reserved %}
+  <form method="post" action="{{ url_for('participation.cancel_reservation', session_id=s.session_id) }}" style="margin-top:8px">
+    <button class="btn ghost sm" type="submit">Cancel reservation</button>
+  </form>
+  {% elif s.reserved < s.capacity %}
+  <form method="post" action="{{ url_for('participation.reserve_seat', session_id=s.session_id) }}" style="margin-top:8px">
+    <button class="btn sm" type="submit">Reserve seat</button>
+  </form>
+  {% endif %}
+{% endif %}

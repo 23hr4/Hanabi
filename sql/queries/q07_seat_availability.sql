@@ -3,7 +3,7 @@
 WITH seat_checks AS (
     SELECT s.session_id,
            (s.status = 'planned' AND n.status IN ('scheduled', 'ongoing')
-            AND s.starts_at > CURRENT_TIMESTAMP) AS session_open,
+            AND s.starts_at > STATEMENT_TIMESTAMP()) AS session_open,
            EXISTS (
                SELECT 1 FROM night_participants p
                WHERE p.night_id = s.night_id AND p.user_id = %(user_id)s

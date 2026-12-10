@@ -46,7 +46,8 @@
                     onsubmit="return confirm('Cancel this session? Its reserved seats are cancelled too.')"><button class="btn ghost sm">Cancel</button></form>
             </div>
             {% endif %}
-            {# Mahmut: reserve / cancel seat and check-in buttons go here #}
+            {% include "participation/_seat_actions.html" %}
+            {# Mahmut: check-in button goes here #}
           </div>
           {{ status_chip(s.status) }}
         </div>
