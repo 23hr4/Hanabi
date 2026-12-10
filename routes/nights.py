@@ -368,9 +368,22 @@ def night_detail(night_id):
     )
     is_host = bool(g.user) and g.user["user_id"] == night["host_id"]
     can_manage = bool(g.user) and _can_manage_sessions(night_id, g.user["user_id"])
+    co_host_members = []
+    if is_host and night["status"] in ("scheduled", "ongoing"):
+        co_host_members = query(
+            """SELECT u.user_id, u.username, c.user_id IS NOT NULL AS is_co_host,
+                      c.provides_venue, c.brings_games, c.manages_sessions
+               FROM night_participants p
+               JOIN users u ON u.user_id = p.user_id
+               LEFT JOIN co_hosts c ON c.night_id = p.night_id AND c.user_id = p.user_id
+               WHERE p.night_id = %s AND p.status = 'joined' AND p.user_id <> %s
+               ORDER BY u.username""",
+            (night_id, night["host_id"]),
+        )
     return render_template("nights/detail.html", night=night, joined=participation["joined"],
                            viewer_joined=participation["viewer_joined"], sessions=sessions,
-                           is_host=is_host, can_manage=can_manage, now=datetime.now())
+                           is_host=is_host, can_manage=can_manage, co_host_members=co_host_members,
+                           now=datetime.now())
 
 
 # ---------------------------------------------------------------------------
