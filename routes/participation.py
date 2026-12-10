@@ -1,7 +1,7 @@
 """Joining nights, co-hosts, seat reservations and check-in. Owner: Mahmut Kartal · FR-12..FR-16"""
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, g, redirect, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from db import get_db
 from routes.users import login_required
@@ -9,7 +9,9 @@ from routes.users import login_required
 bp = Blueprint("participation", __name__)
 
 CRUD_DIR = Path(__file__).resolve().parent.parent / "sql" / "crud"
-LOCK_NIGHT_SQL, JOIN_NIGHT_SQL, _ = (CRUD_DIR / "participation.sql").read_text(encoding="utf-8").split(";", 2)
+LOCK_NIGHT_SQL, JOIN_NIGHT_SQL, UPDATE_ATTENDANCE_SQL, _ = (
+    (CRUD_DIR / "participation.sql").read_text(encoding="utf-8").split(";", 3)
+)
 LEAVE_NIGHT_SQL = (CRUD_DIR / "leave_night.sql").read_text(encoding="utf-8").split(";", 2)[1]
 PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, _ = (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 2)
 RESERVE_SEAT_SQL, CANCEL_SEAT_SQL, _ = (CRUD_DIR / "session_seats.sql").read_text(encoding="utf-8").split(";", 2)
@@ -114,7 +116,7 @@ def remove_co_host(night_id, user_id):
     return redirect(url_for("nights.night_detail", night_id=night_id))
 
 
-def _lock_session_for_reservation(cur, session_id):
+def _lock_night_and_session(cur, session_id):
     # Lock the night first so bookings in different sessions can't overlap.
     cur.execute("""
         SELECT n.night_id
@@ -139,7 +141,7 @@ def reserve_seat(session_id):
     params = {"session_id": session_id, "user_id": g.user["user_id"]}
     conn = get_db()
     with conn, conn.cursor() as cur:
-        night_id = _lock_session_for_reservation(cur, session_id)
+        night_id = _lock_night_and_session(cur, session_id)
         cur.execute(Q07, params)
         availability = cur.fetchone()
         if not availability["joined_night"]:
@@ -169,7 +171,7 @@ def cancel_reservation(session_id):
     params = {"session_id": session_id, "user_id": g.user["user_id"]}
     conn = get_db()
     with conn, conn.cursor() as cur:
-        night_id = _lock_session_for_reservation(cur, session_id)
+        night_id = _lock_night_and_session(cur, session_id)
         cur.execute(CANCEL_SEAT_SQL, params)
         cancelled = cur.fetchone()
 
@@ -178,3 +180,62 @@ def cancel_reservation(session_id):
     else:
         flash("You can only cancel your own reservation before the session starts.", "error")
     return redirect(url_for("nights.night_detail", night_id=night_id))
+
+
+@bp.route("/sessions/<int:session_id>/check-in", methods=["GET", "POST"])
+@login_required
+def check_in(session_id):
+    actor_id = g.user["user_id"]
+    is_post = request.method == "POST"
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        if is_post:
+            _lock_night_and_session(cur, session_id)
+        cur.execute("""
+            SELECT s.session_id, s.night_id, s.starts_at, n.title AS night_title,
+                   game.name AS game_name,
+                   (n.status = 'ongoing' AND s.status IN ('planned', 'in_progress')
+                    AND s.starts_at <= STATEMENT_TIMESTAMP()) AS check_in_open,
+                   (n.host_id = %(actor_id)s OR EXISTS (
+                       SELECT 1 FROM co_hosts c
+                       JOIN night_participants p USING (night_id, user_id)
+                       WHERE c.night_id = n.night_id AND c.user_id = %(actor_id)s
+                         AND c.manages_sessions AND p.status = 'joined'
+                   )) AS can_check_in
+            FROM game_sessions s
+            JOIN game_nights n USING (night_id)
+            JOIN owned_games copy USING (owned_game_id)
+            JOIN games game USING (game_id)
+            WHERE s.session_id = %(session_id)s
+        """, {"actor_id": actor_id, "session_id": session_id})
+        session = cur.fetchone()
+        if session is None:
+            abort(404)
+        if not session["can_check_in"]:
+            abort(403)
+
+        if is_post:
+            attendance = request.form.get("attendance")
+            user_id = request.form.get("user_id", type=int)
+            if not user_id or attendance not in ("checked_in", "no_show"):
+                flash("Choose a player and a valid attendance status.", "error")
+            else:
+                cur.execute(UPDATE_ATTENDANCE_SQL, {
+                    "session_id": session_id, "user_id": user_id,
+                    "attendance": attendance, "checked_in_by": actor_id,
+                })
+                if cur.fetchone():
+                    flash("Attendance saved.", "success")
+                else:
+                    flash("This seat cannot be updated. Check the session and reservation status.", "error")
+            return redirect(url_for("participation.check_in", session_id=session_id))
+
+        cur.execute("""
+            SELECT u.user_id, u.username, seat.attendance
+            FROM session_seats seat
+            JOIN users u USING (user_id)
+            WHERE seat.session_id = %s AND seat.status = 'reserved'
+            ORDER BY u.username
+        """, (session_id,))
+        seats = cur.fetchall()
+    return render_template("participation/check_in.html", session=session, seats=seats)

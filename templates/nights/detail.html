@@ -47,7 +47,9 @@
             </div>
             {% endif %}
             {% include "participation/_seat_actions.html" %}
-            {# Mahmut: check-in button goes here #}
+            {% if can_manage and night.status == 'ongoing' and s.status in ('planned', 'in_progress') and s.starts_at <= now %}
+            <a class="btn ghost sm" style="margin-top:8px" href="{{ url_for('participation.check_in', session_id=s.session_id) }}">Check-in</a>
+            {% endif %}
           </div>
           {{ status_chip(s.status) }}
         </div>
