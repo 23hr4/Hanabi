@@ -28,19 +28,21 @@ SET status = 'joined', joined_at = CURRENT_TIMESTAMP, left_at = NULL
 WHERE night_participants.status = 'left'
 RETURNING night_id, user_id, status, joined_at;
 
--- Check in a player (FR-16). Parameters: session_id, user_id, checked_in_by.
+-- Record attendance for a player (FR-16).
 UPDATE session_seats seat
-SET attendance = 'checked_in',
-    checked_in_at = CURRENT_TIMESTAMP,
-    checked_in_by = %(checked_in_by)s
+SET attendance = %(attendance)s,
+    checked_in_at = CASE WHEN %(attendance)s = 'checked_in' THEN STATEMENT_TIMESTAMP() END,
+    checked_in_by = CASE WHEN %(attendance)s = 'checked_in' THEN %(checked_in_by)s::int END
 FROM game_sessions s
 JOIN game_nights n ON n.night_id = s.night_id
 WHERE seat.session_id = s.session_id
   AND seat.session_id = %(session_id)s
   AND seat.user_id = %(user_id)s
   AND seat.status = 'reserved'
-  AND seat.attendance <> 'checked_in'
-  AND s.starts_at <= CURRENT_TIMESTAMP
-  AND s.status <> 'cancelled'
-  AND n.status <> 'cancelled'
+  AND %(attendance)s IN ('checked_in', 'no_show')
+  -- A player marked no-show can still arrive late.
+  AND (seat.attendance = 'pending' OR (seat.attendance = 'no_show' AND %(attendance)s = 'checked_in'))
+  AND s.starts_at <= STATEMENT_TIMESTAMP()
+  AND s.status IN ('planned', 'in_progress')
+  AND n.status = 'ongoing'
 RETURNING seat.session_id, seat.user_id, seat.attendance, seat.checked_in_at, seat.checked_in_by;

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Check-in · {{ session.game_name }}{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+  <a class="sub" href="{{ url_for('nights.night_detail', night_id=session.night_id) }}">← {{ session.night_title }}</a>
+  <div class="card pad" style="margin-top:14px">
+    <h2>Check-in · {{ session.game_name }}</h2>
+    {% if not session.check_in_open %}
+    <p class="sub">Check-in is closed for this session.</p>
+    {% endif %}
+    {% for seat in seats %}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <div>
+        <b>{{ seat.username }}</b>
+        <span class="sub"> · {{ seat.attendance|replace('_', ' ')|capitalize }}</span>
+      </div>
+      {% if session.check_in_open and seat.attendance != 'checked_in' %}
+      <form method="post" action="{{ url_for('participation.check_in', session_id=session.session_id) }}">
+        <input type="hidden" name="user_id" value="{{ seat.user_id }}">
+        <button class="btn sm" type="submit" name="attendance" value="checked_in">Check in</button>
+        {% if seat.attendance == 'pending' %}
+        <button class="btn ghost sm" type="submit" name="attendance" value="no_show">Mark no-show</button>
+        {% endif %}
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="sub">No active reservations.</p>
+    {% endfor %}
+  </div>
+</div></section>
+{% endblock %}
