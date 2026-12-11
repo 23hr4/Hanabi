@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "nights/_macros.html" import field %}
+{% block title %}{{ 'Edit game' if game else 'Add a game' }}{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap" style="max-width:760px">
+  <a class="sub" href="{{ url_for('catalog.game_detail', game_id=game.game_id) if game else url_for('catalog.games') }}">← Back</a>
+  <div class="card pad gold-top" style="margin-top:10px">
+    <span class="kicker">Admin · catalog</span>
+    <h2 class="page-title">{{ game.name if game else 'Add a game' }}</h2>
+    <p class="sub">Points per win are set from the play time: minutes / 30 × 10 (at least 2.5).</p>
+    {% if errors %}<p class="sub" style="color:var(--vermilion)">Please fix the fields marked below.</p>{% endif %}
+
+    <form method="post" class="form" novalidate>
+      {{ field('name', 'Name', values, errors, wide=true, attrs='maxlength="150" required') }}
+      {{ field('min_players', 'Min players', values, errors, type='number', attrs='min="1" max="99" required') }}
+      {{ field('max_players', 'Max players', values, errors, type='number', attrs='min="1" max="99" required') }}
+      {{ field('avg_play_time_min', 'Average play time (minutes)', values, errors, type='number', attrs='min="1" max="1440" required') }}
+      {{ field('release_year', 'Release year (optional)', values, errors, type='number', attrs='min="1800" max="2100"') }}
+      {{ field('min_age', 'Minimum age (optional)', values, errors, type='number', attrs='min="0" max="99"') }}
+      {{ field('publisher', 'Publisher (optional)', values, errors, attrs='maxlength="100"') }}
+      <div class="field wide">
+        <label for="description">Description (optional)</label>
+        <textarea id="description" name="description" rows="4"
+                  style="width:100%;padding:11px 13px;border-radius:calc(var(--r) - 6px);border:1px solid var(--line-soft);background:rgba(5,9,35,.6);font:inherit;color:inherit">{{ values.get('description', '') }}</textarea>
+      </div>
+      <div class="field wide">
+        <label for="categories">Categories (Ctrl + click to pick several)</label>
+        <select id="categories" name="categories" multiple size="8">
+          {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if c.category_id in selected }}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="wide" style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn">{{ 'Save changes' if game else 'Add game' }}</button>
+        <a class="btn ghost" href="{{ url_for('catalog.game_detail', game_id=game.game_id) if game else url_for('catalog.games') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}

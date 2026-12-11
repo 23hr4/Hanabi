@@ -5,6 +5,7 @@
 <section class="s"><div class="wrap">
   <div class="sec-head">
     <div><span class="kicker">Catalog</span><h2>Every game in the community</h2></div>
+    {% if g.user and g.user.role == 'admin' %}<a class="btn sm" href="{{ url_for('catalog.game_new') }}">Add a game</a>{% endif %}
   </div>
 
   <form class="filters" method="get">

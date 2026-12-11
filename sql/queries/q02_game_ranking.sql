@@ -6,9 +6,7 @@
 -- Only finalized sessions count (points are awarded at finalization, FR-18) and
 -- only active accounts are listed. The game of a session is reached through the
 -- owned copy that was played: game_sessions.owned_game_id -> owned_games.game_id.
---
--- DRAFT: session_results (Zeynep) and game_sessions (Sudenaz) are not on main yet,
--- so this runs once their tables are merged. The only parameter is the game_id.
+-- The only parameter is the game_id.
 SELECT RANK() OVER (ORDER BY SUM(sr.points_awarded) DESC) AS rank,
        u.user_id,
        u.username,
