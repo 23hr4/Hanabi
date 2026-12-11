@@ -7,13 +7,16 @@ Routes
   POST /library/add                   add a catalog game to my library
   POST /library/<owned_game_id>/edit  change condition / notes of my copy
   POST /library/<owned_game_id>/remove  delete my copy, or hide it if it was already played
+  GET/POST /admin/games/new           admin: add a catalog game (FR-07)
+  GET/POST /games/<game_id>/edit      admin: edit a catalog game and its categories (FR-07)
+  POST /games/<game_id>/delete        admin: delete a catalog game nobody owns (FR-07)
 """
 from pathlib import Path
 
 import psycopg2
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from db import execute, query
+from db import execute, get_db, query
 from routes.users import login_required
 
 bp = Blueprint("catalog", __name__)
@@ -210,3 +213,126 @@ def library_remove(owned_game_id):
         abort(403)
     flash(message, "success")
     return redirect(url_for("catalog.library"))
+
+
+# ---------------------------------------------------------------- admin catalog (FR-07)
+def _require_admin():
+    if g.user["role"] != "admin":
+        abort(403)
+
+
+def _read_game_form(form):
+    """Server-side checks of the game form. Returns (values, errors); same rules as the CHECKs in 03_games.sql."""
+    v = {k: form.get(k, "").strip() for k in ("name", "release_year", "min_players", "max_players",
+                                               "avg_play_time_min", "min_age", "publisher", "description")}
+    errors = {}
+    if not v["name"] or len(v["name"]) > 150:
+        errors["name"] = "Name is required (max 150 characters)."
+    for key, low, high, required in (("min_players", 1, 99, True), ("max_players", 1, 99, True),
+                                     ("avg_play_time_min", 1, 1440, True), ("release_year", 1800, 2100, False),
+                                     ("min_age", 0, 99, False)):
+        if not v[key]:
+            v[key] = None
+            if required:
+                errors[key] = "Required."
+            continue
+        try:
+            v[key] = int(v[key])
+            if not low <= v[key] <= high:
+                raise ValueError
+        except ValueError:
+            errors[key] = f"Enter a whole number between {low} and {high}."
+    if "min_players" not in errors and "max_players" not in errors and v["max_players"] < v["min_players"]:
+        errors["max_players"] = "Max players can't be smaller than min players."
+    if len(v["publisher"]) > 100:
+        errors["publisher"] = "Max 100 characters."
+    v["publisher"] = v["publisher"] or None
+    v["description"] = v["description"] or None
+    v["categories"] = [int(c) for c in form.getlist("categories") if c.isdigit()]
+    return v, errors
+
+
+def _save_game(game_id, v):
+    """INSERT or UPDATE the game and replace its categories in ONE transaction.
+    point_weight is derived from the play time (FR-07): minutes / 30, at least 0.25."""
+    conn = get_db()
+    with conn, conn.cursor() as cur:                 # all statements or none
+        params = (v["name"], v["release_year"], v["min_players"], v["max_players"], v["avg_play_time_min"],
+                  v["avg_play_time_min"], v["min_age"], v["publisher"], v["description"])
+        if game_id is None:
+            cur.execute(
+                """INSERT INTO games (name, release_year, min_players, max_players, avg_play_time_min,
+                                      point_weight, min_age, publisher, description)
+                   VALUES (%s, %s, %s, %s, %s, GREATEST(0.25, ROUND(%s / 30.0, 2)), %s, %s, %s)
+                   RETURNING game_id""", params)
+        else:
+            cur.execute(
+                """UPDATE games SET name = %s, release_year = %s, min_players = %s, max_players = %s,
+                          avg_play_time_min = %s, point_weight = GREATEST(0.25, ROUND(%s / 30.0, 2)),
+                          min_age = %s, publisher = %s, description = %s
+                   WHERE game_id = %s
+                   RETURNING game_id""", params + (game_id,))
+        game_id = cur.fetchone()["game_id"]
+        cur.execute("DELETE FROM game_categories WHERE game_id = %s", (game_id,))
+        for category_id in v["categories"]:
+            cur.execute("""INSERT INTO game_categories (game_id, category_id)
+                           SELECT %s, category_id FROM categories WHERE category_id = %s""",
+                        (game_id, category_id))
+    return game_id
+
+
+def _game_form(game_id):
+    _require_admin()
+    game = None
+    if game_id is not None:
+        game = query("SELECT * FROM games WHERE game_id = %s", (game_id,), one=True)
+        if game is None:
+            abort(404)
+    errors = {}
+    if request.method == "POST":
+        values, errors = _read_game_form(request.form)
+        if not errors:
+            try:
+                game_id = _save_game(game_id, values)
+            except psycopg2.errors.UniqueViolation:      # games_name_year_uq
+                errors["name"] = "A game with this name and year is already in the catalog."
+            else:
+                flash("Game saved.", "success")
+                return redirect(url_for("catalog.game_detail", game_id=game_id))
+        selected = values["categories"]
+        values = {k: ("" if val is None else val) for k, val in values.items()}
+    else:
+        values = {k: ("" if val is None else val) for k, val in (game or {}).items()}
+        selected = [r["category_id"] for r in query(
+            "SELECT category_id FROM game_categories WHERE game_id = %s", (game_id,))] if game else []
+    categories = query("SELECT category_id, name FROM categories ORDER BY name")
+    return render_template("catalog/game_form.html", game=game, values=values, errors=errors,
+                           categories=categories, selected=selected)
+
+
+@bp.route("/admin/games/new", methods=["GET", "POST"])
+@login_required
+def game_new():
+    return _game_form(None)
+
+
+@bp.route("/games/<int:game_id>/edit", methods=["GET", "POST"])
+@login_required
+def game_edit(game_id):
+    return _game_form(game_id)
+
+
+@bp.route("/games/<int:game_id>/delete", methods=["POST"])
+@login_required
+def game_delete(game_id):
+    """A game that is in someone's library can't be deleted: owned_games.game_id is ON DELETE RESTRICT."""
+    _require_admin()
+    try:
+        row = execute("DELETE FROM games WHERE game_id = %s RETURNING name", (game_id,))
+    except psycopg2.errors.ForeignKeyViolation:
+        flash("This game is in members' libraries, so it can't be deleted.", "error")
+        return redirect(url_for("catalog.game_detail", game_id=game_id))
+    if row is None:
+        abort(404)
+    flash(f"{row['name']} was deleted from the catalog.", "success")
+    return redirect(url_for("catalog.games"))

@@ -24,6 +24,16 @@
       {% if game.description %}<p style="margin-top:14px">{{ game.description }}</p>{% endif %}
       {% if game.bgg_id %}<p class="sub" style="margin-top:8px"><a href="https://boardgamegeek.com/boardgame/{{ game.bgg_id }}" target="_blank" rel="noopener">View on BoardGameGeek ↗</a> · data and picture: BoardGameGeek</p>{% endif %}
 
+      {% if g.user and g.user.role == 'admin' %}
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <a class="btn ghost sm" href="{{ url_for('catalog.game_edit', game_id=game.game_id) }}">Edit game</a>
+          <form method="post" action="{{ url_for('catalog.game_delete', game_id=game.game_id) }}"
+                onsubmit="return confirm('Delete {{ game.name|e }} from the catalog?')">
+            <button class="btn ghost sm">Delete game</button>
+          </form>
+        </div>
+      {% endif %}
+
       {% if can_own %}
         <div style="margin-top:20px">
         {% if mine and mine.is_active %}

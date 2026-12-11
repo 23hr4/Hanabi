@@ -43,3 +43,30 @@ WHERE owned_game_id = %s AND owner_id = %s;
 UPDATE owned_games
 SET is_active = FALSE
 WHERE owned_game_id = %s AND owner_id = %s;
+
+-- ---------------------------------------------------------------------------
+-- Catalog administration (FR-07, admins only). Run in routes/catalog.py.
+-- point_weight is always derived from the play time: minutes / 30, at least 0.25.
+
+-- C: add a game, then its categories (same transaction).
+INSERT INTO games (name, release_year, min_players, max_players, avg_play_time_min,
+                   point_weight, min_age, publisher, description)
+VALUES (%s, %s, %s, %s, %s, GREATEST(0.25, ROUND(%s / 30.0, 2)), %s, %s, %s)
+RETURNING game_id;
+
+INSERT INTO game_categories (game_id, category_id)
+SELECT %s, category_id FROM categories WHERE category_id = %s;
+
+-- U: edit a game; its categories are replaced (DELETE + INSERT above) in the same transaction.
+UPDATE games
+SET name = %s, release_year = %s, min_players = %s, max_players = %s,
+    avg_play_time_min = %s, point_weight = GREATEST(0.25, ROUND(%s / 30.0, 2)),
+    min_age = %s, publisher = %s, description = %s
+WHERE game_id = %s
+RETURNING game_id;
+
+DELETE FROM game_categories WHERE game_id = %s;
+
+-- D: delete a game. Its game_categories rows go with it (CASCADE); a game that is in
+-- someone's library is protected by owned_games.game_id ON DELETE RESTRICT.
+DELETE FROM games WHERE game_id = %s RETURNING name;
