@@ -1,3 +1,4 @@
+{% from 'participation/_duty_fields.html' import duty_fields %}
 {% if is_host and night.status in ('scheduled', 'ongoing') %}
 <section style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
   <h4>Co-hosts</h4>
@@ -12,18 +13,8 @@
         {{ duties|reject('none')|join(' · ') }}
       </div>
     </div>
-    <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap">
-      <details>
-        <summary class="btn ghost sm" aria-label="Edit duties for {{ member.username }}">Edit duties</summary>
-        <form method="post" action="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" style="margin-top:10px">
-          <div style="display:flex;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px">
-            <label><input type="checkbox" name="provides_venue" value="1"{{ ' checked' if member.provides_venue }}> Provides venue</label>
-            <label><input type="checkbox" name="brings_games" value="1"{{ ' checked' if member.brings_games }}> Brings games</label>
-            <label><input type="checkbox" name="manages_sessions" value="1"{{ ' checked' if member.manages_sessions }}> Manages sessions</label>
-          </div>
-          <button class="btn sm" type="submit">Save duties</button>
-        </form>
-      </details>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn ghost sm" href="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" aria-label="Edit duties for {{ member.username }}">Edit duties</a>
       <form method="post" action="{{ url_for('participation.remove_co_host', night_id=night.night_id, user_id=member.user_id) }}">
         <button class="btn ghost sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
       </form>
@@ -45,11 +36,7 @@
         {% endfor %}
       </select>
     </div>
-    <div style="display:flex;gap:8px 14px;flex-wrap:wrap;margin:10px 0">
-      <label><input type="checkbox" name="provides_venue" value="1"> Provides venue</label>
-      <label><input type="checkbox" name="brings_games" value="1"> Brings games</label>
-      <label><input type="checkbox" name="manages_sessions" value="1" checked> Manages sessions</label>
-    </div>
+    {{ duty_fields(manages_sessions=true) }}
     <button class="btn sm" type="submit">Add co-host</button>
   </form>
   {% endif %}

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from db import get_db
+from db import get_db, query
 from routes.users import login_required
 
 bp = Blueprint("participation", __name__)
@@ -13,8 +13,8 @@ LOCK_NIGHT_SQL, JOIN_NIGHT_SQL, UPDATE_ATTENDANCE_SQL, _ = (
     (CRUD_DIR / "participation.sql").read_text(encoding="utf-8").split(";", 3)
 )
 LEAVE_NIGHT_SQL = (CRUD_DIR / "leave_night.sql").read_text(encoding="utf-8").split(";", 2)[1]
-PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, UPDATE_CO_HOST_SQL, _ = (
-    (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 3)
+PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, UPDATE_CO_HOST_SQL, GET_CO_HOST_SQL, _ = (
+    (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 4)
 )
 RESERVE_SEAT_SQL, CANCEL_SEAT_SQL, _ = (CRUD_DIR / "session_seats.sql").read_text(encoding="utf-8").split(";", 2)
 Q07 = (CRUD_DIR.parent / "queries" / "q07_seat_availability.sql").read_text(encoding="utf-8")
@@ -107,10 +107,21 @@ def promote_co_host(night_id):
     return redirect(url_for("nights.night_detail", night_id=night_id))
 
 
-@bp.route("/nights/<int:night_id>/co-hosts/<int:user_id>/edit", methods=["POST"])
+@bp.route("/nights/<int:night_id>/co-hosts/<int:user_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_co_host_duties(night_id, user_id):
-    params = {"night_id": night_id, "user_id": user_id, **_co_host_duties()}
+    params = {"night_id": night_id, "user_id": user_id}
+    if request.method == "GET":
+        co_host = query(GET_CO_HOST_SQL, params, one=True)
+        if co_host is None:
+            abort(404)
+        if co_host["host_id"] != g.user["user_id"]:
+            abort(403)
+        if co_host["status"] not in ("scheduled", "ongoing") or co_host["username"] is None:
+            abort(404)
+        return render_template("participation/edit_co_host.html", co_host=co_host)
+
+    params.update(_co_host_duties())
     conn = get_db()
     with conn, conn.cursor() as cur:
         _require_night_host(cur, params)
