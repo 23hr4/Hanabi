@@ -48,7 +48,7 @@
     </div>
 
     <div class="card pad">
-      <h4>Recent games</h4>
+      <h4>Recent games{% if is_me %} <a class="sub" style="float:right;font-weight:normal" href="{{ url_for('nights.history') }}">Full history →</a>{% endif %}</h4>
       {% if recent %}
       <table class="tbl" style="margin-top:10px">
         <tr><th>Date</th><th>Game</th><th>Rank</th><th>Points</th></tr>

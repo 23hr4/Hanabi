@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My game history{% endblock %}
+{% block content %}
+<section class="s"><div class="wrap">
+
+  <div class="sec-head">
+    <div><span class="kicker">Player</span><h2>My game history</h2></div>
+  </div>
+  <p class="sub">Finalized sessions only; cancelled nights and sessions are not counted. Sessions you missed are shown as no-shows.</p>
+
+  <div class="stats" style="margin:16px 0 24px;grid-template-columns:repeat(4,1fr)">
+    <div class="stat"><b>{{ totals.played }}</b><span>games played</span></div>
+    <div class="stat"><b>{{ totals.wins }}</b><span>wins</span></div>
+    <div class="stat"><b>{{ totals.points|int }}</b><span>points</span></div>
+    <div class="stat"><b>{{ totals.no_shows }}</b><span>no-shows</span></div>
+  </div>
+
+  {% if games %}
+  <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:20px">
+    <div class="field"><label for="game_id">Game</label>
+      <select id="game_id" name="game_id">
+        <option value="">All games</option>
+        {% for gm in games %}<option value="{{ gm.game_id }}" {{ 'selected' if game_id == gm.game_id }}>{{ gm.name }}</option>{% endfor %}
+      </select></div>
+    <button class="btn sm">Filter</button>
+    {% if game_id %}<a class="btn ghost sm" href="{{ url_for('nights.history') }}">Clear</a>{% endif %}
+  </form>
+  {% endif %}
+
+  <div class="card pad" style="overflow-x:auto">
+    {% if rows %}
+    <table class="tbl">
+      <tr><th>Date</th><th>Game</th><th>Night</th><th>Score</th><th>Place</th><th>Points</th><th>Points so far</th></tr>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.starts_at.strftime('%d %b %Y') }}</td>
+        <td><a href="{{ url_for('catalog.game_detail', game_id=r.game_id) }}">{{ r.game }}</a></td>
+        <td><a href="{{ url_for('nights.night_detail', night_id=r.night_id) }}">{{ r.night_title }}</a>
+          <div class="sub">by {{ r.host_username }}</div></td>
+        {% if r.attendance == 'no_show' %}
+        <td colspan="3"><span class="chip" style="--c:var(--faint)">no-show</span></td>
+        {% else %}
+        <td>{{ r.score if r.score is not none else '–' }}</td>
+        <td>{% if r.final_rank %}{{ r.final_rank }} of {{ r.players }}{% else %}–{% endif %}{{ ' 🏆' if r.is_winner }}</td>
+        <td>{{ r.points|int }}</td>
+        {% endif %}
+        <td>{{ r.points_so_far|int }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="sub">{{ 'No finished games with this game yet.' if game_id else 'No finished games yet. Join a night!' }}</p>
+    {% endif %}
+  </div>
+
+</div></section>
+{% endblock %}
