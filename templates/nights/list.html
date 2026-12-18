@@ -43,12 +43,11 @@
         {% for gm in games %}<option value="{{ gm.game_id }}" {{ 'selected' if filters.get('game_id') == gm.game_id|string }}>{{ gm.name }}</option>{% endfor %}
       </select></div>
     {% if g.user %}
-    <div class="field">
-      <label class="check">
-        <input type="checkbox" name="joinable" value="1"{{ ' checked' if filters.get('joinable') == '1' }}>
-        Nights I can join
-      </label>
-    </div>
+    <div class="field"><label for="joinable">Eligibility</label>
+      <select id="joinable" name="joinable">
+        <option value="">All open nights</option>
+        <option value="1"{{ ' selected' if filters.get('joinable') == '1' }}>Eligible nights</option>
+      </select></div>
     {% endif %}
     <button class="btn sm">Filter</button>
     {% if filters %}<a class="btn ghost sm" href="{{ url_for('nights.list_nights') }}">Clear</a>{% endif %}
