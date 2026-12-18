@@ -70,6 +70,7 @@ def cancel_empty_sessions(cur, night_id=None):
 
     A session counts as played if at least one seat is still reserved and checked in.
     Only sessions that are still 'planned' or 'in_progress' change; finalized ones stay.
+    Their reserved seats are cancelled too, like in cancel_session.
     night_id=None does it for every completed night (used by the seed).
     Returns the number of sessions cancelled.
     """
@@ -85,10 +86,13 @@ def cancel_empty_sessions(cur, night_id=None):
                              FROM session_seats ss
                              WHERE ss.session_id = s.session_id
                                AND ss.status = 'reserved'
-                               AND ss.attendance = 'checked_in')""",
+                               AND ss.attendance = 'checked_in')
+           RETURNING s.session_id""",
         {"night_id": night_id},
     )
-    return cur.rowcount
+    session_ids = [row["session_id"] for row in cur.fetchall()]
+    _cancel_reserved_seats(cur, session_ids)
+    return len(session_ids)
 
 
 def _cancel_reserved_seats(cur, session_ids):
