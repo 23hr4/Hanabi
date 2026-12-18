@@ -17,6 +17,7 @@ Pages (Section 7):
     GET/POST  /sessions/<id>/edit          edit a planned session (same people)
     POST      /sessions/<id>/cancel        cancel a session (same people)
     POST      /sessions/<id>/start         planned -> in_progress (same people)
+    GET       /history                     my game history (Q-05, FR-19)
 """
 from datetime import date, datetime
 from pathlib import Path
@@ -29,7 +30,9 @@ from routes.users import login_required
 
 bp = Blueprint("nights", __name__)
 
-Q03 = (Path(__file__).resolve().parent.parent / "sql" / "queries" / "q03_open_nights.sql").read_text(encoding="utf-8")
+SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
+Q03 = (SQL_DIR / "q03_open_nights.sql").read_text(encoding="utf-8")
+Q05 = (SQL_DIR / "q05_game_history.sql").read_text(encoding="utf-8")
 
 GENDERS = ("female", "male")
 LEVELS = ("beginner", "intermediate", "expert")
@@ -70,6 +73,7 @@ def cancel_empty_sessions(cur, night_id=None):
 
     A session counts as played if at least one seat is still reserved and checked in.
     Only sessions that are still 'planned' or 'in_progress' change; finalized ones stay.
+    Their reserved seats are cancelled too, like in cancel_session.
     night_id=None does it for every completed night (used by the seed).
     Returns the number of sessions cancelled.
     """
@@ -85,10 +89,13 @@ def cancel_empty_sessions(cur, night_id=None):
                              FROM session_seats ss
                              WHERE ss.session_id = s.session_id
                                AND ss.status = 'reserved'
-                               AND ss.attendance = 'checked_in')""",
+                               AND ss.attendance = 'checked_in')
+           RETURNING s.session_id""",
         {"night_id": night_id},
     )
-    return cur.rowcount
+    session_ids = [row["session_id"] for row in cur.fetchall()]
+    _cancel_reserved_seats(cur, session_ids)
+    return len(session_ids)
 
 
 def _cancel_reserved_seats(cur, session_ids):
@@ -709,3 +716,41 @@ def start_session(session_id):
     else:
         flash(f"The session can't start before {s['starts_at']:%H:%M}.", "error")
     return _detail(s["night_id"])
+
+
+# ---------------------------------------------------------------------------
+# Game history (Q-05)
+# ---------------------------------------------------------------------------
+
+@bp.route("/history")
+@login_required
+def history():
+    """GET /history?game_id=3  (Q-05, FR-19)
+    The logged-in member's finalized sessions, newest first; no-shows on their own lines.
+    The totals come from the same query (window functions), so they follow the game filter."""
+    uid = g.user["user_id"]
+    game_id = request.args.get("game_id", type=int)  # not a number -> None -> no filter
+    rows = query(Q05, {"user_id": uid, "game_id": game_id})
+
+    # games in my history, for the filter dropdown
+    games = query(
+        """SELECT DISTINCT ga.game_id, ga.name
+           FROM session_seats ss
+           JOIN game_sessions s ON s.session_id = ss.session_id
+           JOIN game_nights n   ON n.night_id = s.night_id
+           JOIN owned_games og  ON og.owned_game_id = s.owned_game_id
+           JOIN games ga        ON ga.game_id = og.game_id
+           WHERE ss.user_id = %s AND ss.status = 'reserved'
+             AND ss.attendance IN ('checked_in', 'no_show')
+             AND s.status = 'finalized' AND n.status <> 'cancelled'
+           ORDER BY ga.name""",
+        (uid,),
+    )
+    first = rows[0] if rows else {}
+    totals = {
+        "played": first.get("total_played", 0),
+        "wins": first.get("total_wins", 0),
+        "no_shows": first.get("total_no_shows", 0),
+        "points": first.get("total_points", 0),
+    }
+    return render_template("nights/history.html", rows=rows, games=games, game_id=game_id, totals=totals)
