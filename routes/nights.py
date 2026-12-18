@@ -32,6 +32,7 @@ bp = Blueprint("nights", __name__)
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
 Q03 = (SQL_DIR / "q03_open_nights.sql").read_text(encoding="utf-8")
+Q04 = (SQL_DIR / "q04_eligible_nights.sql").read_text(encoding="utf-8")
 Q05 = (SQL_DIR / "q05_game_history.sql").read_text(encoding="utf-8")
 
 GENDERS = ("female", "male")
@@ -309,7 +310,7 @@ def _read_session_form(form, night, copies, session_id=None):
 
 @bp.route("/nights")
 def list_nights():
-    """GET /nights?city=Kadıköy&date_from=2026-12-10&date_to=&game_id=3  (Q-03)"""
+    """List open nights (Q-03), optionally limited to eligible nights (Q-04)."""
     args = request.args
     errors = {}
     params = {"city": args.get("city", "").strip() or None, "date_from": None, "date_to": None, "game_id": None}
@@ -323,6 +324,10 @@ def list_nights():
         params["game_id"] = args.get("game_id", type=int)
 
     nights = query(Q03, params)
+    if g.user and args.get("joinable") == "1":
+        eligible_nights = query(Q04, {"user_id": g.user["user_id"]})
+        eligible_ids = {night["night_id"] for night in eligible_nights}
+        nights = [night for night in nights if night["night_id"] in eligible_ids]
 
     # games played at upcoming nights, for the filter dropdown
     games = query(
