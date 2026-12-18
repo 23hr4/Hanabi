@@ -19,3 +19,18 @@ WHERE c.night_id = n.night_id
   AND c.user_id = %(user_id)s
   AND n.status IN ('scheduled', 'ongoing')
 RETURNING c.user_id;
+
+-- Update the duties of a joined co-host (FR-14).
+UPDATE co_hosts c
+SET provides_venue = %(provides_venue)s,
+    brings_games = %(brings_games)s,
+    manages_sessions = %(manages_sessions)s
+FROM night_participants p
+JOIN game_nights n ON n.night_id = p.night_id
+WHERE c.night_id = %(night_id)s
+  AND c.user_id = %(user_id)s
+  AND p.night_id = c.night_id
+  AND p.user_id = c.user_id
+  AND p.status = 'joined'
+  AND n.status IN ('scheduled', 'ongoing')
+RETURNING c.user_id;

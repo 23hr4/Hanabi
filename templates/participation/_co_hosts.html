@@ -12,9 +12,22 @@
         {{ duties|reject('none')|join(' · ') }}
       </div>
     </div>
-    <form method="post" action="{{ url_for('participation.remove_co_host', night_id=night.night_id, user_id=member.user_id) }}">
-      <button class="btn ghost sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
-    </form>
+    <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap">
+      <details>
+        <summary class="btn ghost sm" aria-label="Edit duties for {{ member.username }}">Edit duties</summary>
+        <form method="post" action="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" style="margin-top:10px">
+          <div style="display:flex;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px">
+            <label><input type="checkbox" name="provides_venue" value="1"{{ ' checked' if member.provides_venue }}> Provides venue</label>
+            <label><input type="checkbox" name="brings_games" value="1"{{ ' checked' if member.brings_games }}> Brings games</label>
+            <label><input type="checkbox" name="manages_sessions" value="1"{{ ' checked' if member.manages_sessions }}> Manages sessions</label>
+          </div>
+          <button class="btn sm" type="submit">Save duties</button>
+        </form>
+      </details>
+      <form method="post" action="{{ url_for('participation.remove_co_host', night_id=night.night_id, user_id=member.user_id) }}">
+        <button class="btn ghost sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
+      </form>
+    </div>
   </div>
   {% else %}
   <p class="sub">No co-hosts yet.</p>
