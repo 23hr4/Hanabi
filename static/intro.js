@@ -153,13 +153,17 @@ function Tunnel(canvas) {
 
   return {
     play(ms, done) {
-      const t0 = performance.now(), dist = 2 + N * GAP; let fired = false;
+      // Constant speed through the gates (only a soft start). When the camera reaches the
+      // second-to-last gate it starts to rise, glides over the last gate and up into the sky.
+      const t0 = performance.now(), zp = 2 + (N - 2) * GAP, zs = zp - .5, D = zp + 6;
+      const a = .12, travel = u => u < a ? u * u / (2 * a) / (1 - a / 2) : (u - a / 2) / (1 - a / 2);
       const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+      let fired = false;
       const step = now => {
-        // fly through the gates; near the end the camera rises, so the last gates sink away below us
-        const t = Math.min(1, (now - t0) / ms), fly = ease(Math.min(1, t / .88)), rise = ease(Math.max(0, (t - .72) / .28));
-        draw(fly * (dist - 9) + rise * 6, t, rise);
-        if (!fired && t >= .9) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
+        const t = Math.min(1, (now - t0) / ms), z = D * travel(t);
+        const rise = ease(Math.min(1, Math.max(0, (z - zs) / (D - zs))));
+        draw(z, t, rise);
+        if (!fired && rise >= .75) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
         if (t < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
