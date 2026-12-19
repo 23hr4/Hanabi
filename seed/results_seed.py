@@ -91,8 +91,16 @@ def seed_results(cur):
     for session in sessions:
         if mark_session_finalized(cur, session["session_id"], session["host_id"], session["est_end_at"]):
             count += 1
-    print(f"  session_results: {len(seats)} rows, {count} sessions finalized, nights {open_nights} left open")
 
+    # the sessions of the open nights were played but not finalized yet, so they are in_progress (not planned)
+    cur.execute("""
+        UPDATE game_sessions SET status = 'in_progress'
+        WHERE night_id = ANY(%s) AND status = 'planned'
+    """, (open_nights,))
+    in_progress = cur.rowcount
+
+    print(f"  session_results: {len(seats)} rows, {count} sessions finalized, "
+          f"nights {open_nights} left open ({in_progress} sessions in_progress)")
 
 # ---------------- seed_reports 
 
@@ -145,6 +153,9 @@ def seed_reports(cur):
     if admins == [None]:
         statuses = ["open"] * 100
 
+    resolved_seen = 0
+    suspended = []      # reported players whose report ended with a suspension
+
     for p, status in zip(chosen, statuses):
         if p["was_no_show"]:
             reason = "no_show"
@@ -156,8 +167,15 @@ def seed_reports(cur):
         if status in ("reviewing", "resolved", "dismissed"):
             admin = random.choice(admins)
         if status == "resolved":
-            action = "warning"
-            note = "Talked to both players; the report is correct."
+            resolved_seen += 1
+            # the first 5 resolved reports end with a suspension (not for admins), the rest with a warning
+            if resolved_seen <= 5 and p["reported_id"] not in admins:
+                action = "suspension"
+                note = "Serious report confirmed; the account is suspended."
+                suspended.append(p["reported_id"])
+            else:
+                action = "warning"
+                note = "Talked to both players; the report is correct."
             resolved = created + timedelta(days=random.randint(1, 5))
         elif status == "dismissed":
             action = "none"
@@ -174,4 +192,8 @@ def seed_reports(cur):
             (p["night_id"], p["reporter_id"], p["reported_id"], reason, DESCRIPTIONS[reason],
              status, action, admin, note, created, resolved),
         )
-    print(f"  player_reports: {len(chosen)} rows")
+
+    # apply the decision to the accounts too, like the admin page does
+    if suspended:
+        cur.execute("UPDATE users SET account_status = 'suspended' WHERE user_id = ANY(%s)", (suspended,))
+    print(f"  player_reports: {len(chosen)} rows, {len(suspended)} users suspended")
