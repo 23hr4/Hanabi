@@ -134,6 +134,27 @@ function Tunnel(canvas) {
     ctx.lineTo(X(2.0), Y(3.42)); ctx.quadraticCurveTo(X(0), Y(3.12), X(-2.0), Y(3.42)); ctx.closePath(); ctx.fill();
   }
 
+  /* A firefly flies just ahead of us through the gates; when we rise it flies up into the sky
+     and becomes the first firework (fly.x / fly.y = its last position on screen). */
+  const fly = { x: 0, y: 0, trail: [] };
+  let showFly = true;
+  function firefly(t, rise) {
+    const tt = t * 9, dz = 2.6;
+    const wx = Math.sin(tt * 1.3) * .32 + Math.sin(tt * 3.1) * .08;
+    const wy = camH - .15 + Math.sin(tt * 2.2) * .22 + rise * 3.5;          // climbs ahead of us when we rise
+    const s = H * .95 / dz;
+    fly.x = W / 2 + wx * s; fly.y = H * .56 + lift + (camH - wy) * s;
+    fly.trail.push([fly.x, fly.y]); if (fly.trail.length > 14) fly.trail.shift();
+    const pulse = .75 + .25 * Math.sin(tt * 7);
+    ctx.globalCompositeOperation = 'lighter';
+    fly.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / fly.trail.length * .35; ctx.fillStyle = '#d6ff7a';
+      ctx.beginPath(); ctx.arc(x, y, 1.5 + i * .12, 0, 7); ctx.fill(); });
+    const g = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, 26);
+    g.addColorStop(0, `rgba(236,255,170,${pulse})`); g.addColorStop(.25, `rgba(190,255,110,${.45 * pulse})`); g.addColorStop(1, 'rgba(160,255,90,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fly.x, fly.y, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fbffe6'; ctx.beginPath(); ctx.arc(fly.x, fly.y, 2.4, 0, 7); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
   const STARS = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 1.2 + .3]);
   function draw(camZ, t, rise) {
     lift = rise * H * .95; camH = CAM_H + rise * 7;   // tilt up and climb: near gates fall away fast, the horizon sinks
@@ -149,6 +170,7 @@ function Tunnel(canvas) {
     for (let i = 0; i < 14; i++) { const zz = ((i * 1.1 - camZ) % 15.4 + 15.4) % 15.4 + .4, y = hy + camH * H * .95 / zz;
       if (y < H) { const half = (W * .4) * (y - hy) / (H - hy); ctx.beginPath(); ctx.moveTo(W / 2 - half, y); ctx.lineTo(W / 2 + half, y); ctx.stroke(); } }
     for (let i = N - 1; i >= 0; i--) gate(2 + i * GAP, camZ, Math.sin((2 + i * GAP) * .18) * .25);   // far to near
+    if (showFly) firefly(t, rise);
   }
 
   return {
@@ -163,7 +185,7 @@ function Tunnel(canvas) {
         const t = Math.min(1, (now - t0) / ms), z = D * travel(t);
         const rise = ease(Math.min(1, Math.max(0, (z - zs) / (D - zs))));
         draw(z, t, rise);
-        if (!fired && rise >= .75) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
+        if (!fired && rise >= .75) { fired = true; showFly = false; done(fly); }   // the firefly bursts into the first firework
         if (t < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
@@ -182,11 +204,11 @@ function playIntro() {
   if (reduce) { tunnelCanvas.remove(); intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
   tunnel.play(3000, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
 }
-function fireworks() {
+function fireworks(fly) {
   ifx.clear(); ifx.start();
   const { W, H } = ifx.size();
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-  at(0,    () => ifx.launch(W * .5, H * .32, 'chrys'));
+  at(0,    () => fly ? ifx.explode(fly.x, fly.y, 'chrys', '#d6ff7a') : ifx.launch(W * .5, H * .32, 'chrys'));
   at(250,  () => ifx.launch(W * .22, H * .28, 'peony'));
   at(450,  () => ifx.launch(W * .78, H * .26, 'peony'));
   at(1200, () => intro.classList.add('show-logo'));
