@@ -138,7 +138,9 @@ def _form_condition_notes():
 @bp.route("/library")
 @login_required
 def library():
-    _require_host()
+    if not _is_host():
+        # the navbar shows "My library" to every member, so explain instead of a bare 403
+        return render_template("catalog/library.html", copies=[], conditions=CONDITIONS, not_host=True)
     copies = query(
         """SELECT og.owned_game_id, og.condition, og.notes, og.added_at,
                   g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min,
@@ -161,17 +163,24 @@ def library_add():
     condition, notes = _form_condition_notes()
     if game_id is None or condition is None:
         return redirect(request.referrer or url_for("catalog.library"))
+    old = query("SELECT is_active FROM owned_games WHERE owner_id = %s AND game_id = %s",
+                (g.user["user_id"], game_id), one=True)
+    if old and old["is_active"]:
+        flash("This game is already in your library.", "error")
+        return redirect(url_for("catalog.library"))
     try:
+        # WHERE NOT is_active: only a removed copy is re-activated, an active one is never overwritten
         execute(
             """INSERT INTO owned_games (owner_id, game_id, condition, notes)
                VALUES (%s, %s, %s, %s)
                ON CONFLICT (owner_id, game_id)
-               DO UPDATE SET is_active = TRUE, condition = EXCLUDED.condition, notes = EXCLUDED.notes""",
+               DO UPDATE SET is_active = TRUE, condition = EXCLUDED.condition, notes = EXCLUDED.notes
+               WHERE NOT owned_games.is_active""",
             (g.user["user_id"], game_id, condition, notes),
         )
     except psycopg2.errors.ForeignKeyViolation:      # game_id that is not in the catalog
         abort(404)
-    flash("Added to your library.", "success")
+    flash("Your old copy is back in your library." if old else "Added to your library.", "success")
     return redirect(url_for("catalog.library"))
 
 

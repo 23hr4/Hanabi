@@ -1,7 +1,7 @@
 """Hanabi – Flask application entry point. Start with:  flask run"""
 import os
 
-from flask import Flask, g, redirect, render_template, request, session
+from flask import Flask, g, render_template, session
 
 from db import close_db, query
 from routes.catalog import bp as catalog_bp
@@ -44,22 +44,3 @@ def load_current_user():
     if uid and table_exists("users"):
         g.user = query("SELECT user_id, username, full_name, role FROM users WHERE user_id = %s", (uid,), one=True)
 
-
-# ponytail: temporary "log in as" switcher until Şevval's real login (/login) replaces it.
-@app.context_processor
-def dev_users():
-    if not app.debug or not table_exists("users"):
-        return {"dev_users": []}
-    return {"dev_users": query("SELECT user_id, username, role FROM users ORDER BY user_id LIMIT 50")}
-
-
-@app.route("/dev/login-as", methods=["POST"])
-def dev_login_as():
-    if not app.debug:
-        return "Not available", 404
-    uid = request.form.get("user_id", type=int)
-    if uid:
-        session["user_id"] = uid
-    else:
-        session.pop("user_id", None)
-    return redirect(request.referrer or "/")
