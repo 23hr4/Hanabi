@@ -53,7 +53,7 @@ nav.top a.l.on::after { content: ""; display: block; height: 2px; background: va
 .hero { position: relative; min-height: 640px; overflow: hidden;
   background: radial-gradient(90% 80% at 75% 0%, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 80%, var(--ink) 100%); }
 .hero #stars, .hero #sky { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero .land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 320px; }
+.hero .land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 410px; }
 .hero .wrap { position: relative; padding-top: 90px; padding-bottom: 260px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: start; }
 .kicker { display: inline-flex; align-items: center; gap: 12px; color: var(--gold); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; font-weight: 700; }
 .kicker::before { content: ""; width: 34px; height: 1px; background: var(--gold); }
