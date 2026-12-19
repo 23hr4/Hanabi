@@ -369,16 +369,23 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 #intro canvas.tunnel { z-index: 0; }
 
 /* log in / register: torii path climbing a mountain to a shrine (static/img/torii_mountain.svg) */
-.mountain { position: absolute; top: 64px; left: 0; width: min(52vw, 720px); height: auto; pointer-events: none;
+/* two nested masks: the wrapper fades the bottom, the picture fades towards the form */
+.mountain-wrap { position: absolute; top: 64px; left: 0; width: min(52vw, 720px); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 50%, transparent 90%); mask: linear-gradient(#000 50%, transparent 90%); }
+.mountain { display: block; width: 100%; height: auto;
   transform: scaleX(-1);   /* mirrored: moon on the left, the path climbs towards the form */
   -webkit-mask: linear-gradient(270deg, #000 70%, transparent); mask: linear-gradient(270deg, #000 70%, transparent); }
 /* on these two pages the form moves to the right so the mountain has room */
 body[data-ep="users.login"] main, body[data-ep="users.register"] main { min-height: 680px; }
 @media (min-width: 861px) { body[data-ep="users.login"] .auth, body[data-ep="users.register"] .auth { margin: 0 0 0 auto; } }
-@media (max-width: 860px) { .mountain { display: none; } }
+@media (max-width: 860px) { .mountain-wrap { display: none; } }
 
 /* intro end: the logo flies to the home wordmark while the night sky behind it fades */
 #intro .mark h1 { transition: transform 1.1s cubic-bezier(.6,.05,.25,1); }
 #intro.flying { background: transparent; transition: background 1s ease; }
 #intro.flying canvas, #intro.flying .mark p, #intro.flying .skip { opacity: 0; transition: opacity .8s ease; }
 body.logo-flying .hero .wordmark { opacity: 0; }
+
+/* home: the landscape melts into the page colour instead of ending on a line */
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px; pointer-events: none; z-index: 1;
+  background: linear-gradient(transparent, var(--ink)); }

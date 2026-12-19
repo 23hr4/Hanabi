@@ -50,7 +50,7 @@
 {% endif %}
 
 {% if request.endpoint in ('users.login', 'users.register') %}
-<img class="mountain" src="{{ url_for('static', filename='img/torii_mountain.svg') }}" alt="" aria-hidden="true">
+<div class="mountain-wrap" aria-hidden="true"><img class="mountain" src="{{ url_for('static', filename='img/torii_mountain.svg') }}" alt=""></div>
 {% endif %}
 
 {% with messages = get_flashed_messages(with_categories=true) %}
