@@ -13,6 +13,7 @@ ACTIONS = ("none", "warning", "suspension", "removal")
 
 # the same SQL as the file, so the page and file always match
 Q01_LEADERBOARD = load_query("q01_leaderboard.sql")  
+Q09_PROBLEM_PLAYERS = load_query("q09_problem_players.sql")
 
 
 # ---------- leaderboard (Q-01, FR-19) ----------
@@ -273,6 +274,16 @@ def admin_reports():
 
     return render_template("results/admin_reports.html", reports=reports, status=status,
                            counts=counts, statuses=STATUSES)
+
+
+
+@bp.route("/admin/problem-players")
+@login_required
+def admin_problem_players():
+    """Q-09: players with repeated reports or a high no-show rate (FR-20). Admins only."""
+    _require_admin()
+    rows = query(Q09_PROBLEM_PLAYERS)
+    return render_template("results/admin_problem_players.html", rows=rows)
 
 
 @bp.route("/admin/reports/<int:report_id>", methods=["GET", "POST"])

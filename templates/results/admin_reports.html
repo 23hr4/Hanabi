@@ -3,8 +3,14 @@
 {% block content %}
 <section class="s"><div class="wrap">
   <div class="card pad gold-top">
-    <span class="kicker">Admin</span>
-    <h2 class="page-title">Player reports</h2>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <span class="kicker">Admin</span>
+        <h2 class="page-title">Player reports</h2>
+      </div>
+      <a class="btn ghost" style="border-color:var(--yellow); color:var(--yellow);"
+         href="{{ url_for('results.admin_problem_players') }}">Problem players</a>
+    </div>
 
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin:16px 0;">
       {% for st in statuses %}
