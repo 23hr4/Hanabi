@@ -29,13 +29,21 @@
   {% endif %}
 </div></nav>
 
+{# paper lanterns hanging under the nav; click one for a small surprise (static/lanterns.js) #}
+<div class="lanterns" aria-hidden="true">
+  {% set home = request.endpoint == 'main.home' %}
+  <button class="lantern" style="left:2.5%" tabindex="-1"><img src="{{ url_for('static', filename='img/lantern.svg') }}" alt=""></button>
+  {% if home %}<button class="lantern sm" style="left:7%" tabindex="-1"><img src="{{ url_for('static', filename='img/lantern.svg') }}" alt=""></button>
+  <button class="lantern sm" style="right:7%" tabindex="-1"><img src="{{ url_for('static', filename='img/lantern.svg') }}" alt=""></button>{% endif %}
+  <button class="lantern" style="right:2.5%" tabindex="-1"><img src="{{ url_for('static', filename='img/lantern.svg') }}" alt=""></button>
+</div>
+<script src="{{ url_for('static', filename='lanterns.js') }}" defer></script>
+
 {% if request.endpoint != 'main.home' %}
 {# decorative night-sky band behind the top of every inner page; colours follow the area (team colours) #}
 <div class="sky-band" aria-hidden="true">
   <img class="fw a" src="{{ url_for('static', filename='img/firework_chrysanthemum_' ~ fw.get(area, 'yellow') ~ '.svg') }}" alt="">
   <img class="fw b" src="{{ url_for('static', filename='img/firework_ring_' ~ ('green' if area == 'nights' else 'blue') ~ '.svg') }}" alt="">
-  <img class="lantern l" src="{{ url_for('static', filename='img/lantern.svg') }}" alt="">
-  <img class="lantern r" src="{{ url_for('static', filename='img/lantern.svg') }}" alt="">
   <span class="kanji">花火</span>
   <img class="skyline" src="{{ url_for('static', filename='img/skyline.svg') }}" alt="">
 </div>

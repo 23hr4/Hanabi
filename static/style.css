@@ -283,18 +283,13 @@ body[data-area="results"]       { --area-icon: url(img/icon_cloud.svg);     --ar
 .sky-band .fw.b { width: 80px; right: 24%; top: 54px; opacity: .35; }
 .sky-band .skyline { position: absolute; left: 0; bottom: 0; width: 100%; height: 70px; object-fit: cover; object-position: bottom; opacity: .55; }
 .sky-band::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--ink)); }
-main, .flashes { position: relative; z-index: 1; }
+main, .flashes { position: relative; }  /* above the sky band, without a z-index so the home intro can still cover the page */
 @media (max-width: 860px) { .sky-band .fw { display: none; } }
-.sky-band .lantern { position: absolute; top: 0; width: 34px; filter: drop-shadow(0 0 14px rgba(255,122,82,.65)); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; }
-.sky-band .lantern.l { left: 1.5%; } .sky-band .lantern.r { right: 1.5%; animation-delay: -2.5s; }
-@media (max-width: 860px) { .sky-band .lantern { display: none; } }
 
 /* vertical 花火 ("hanabi" = fireworks) watermark */
 .kanji { position: absolute; writing-mode: vertical-rl; font-family: var(--font-head); font-weight: 800; letter-spacing: .2em;
   color: var(--gold); opacity: .10; user-select: none; pointer-events: none; }
 .sky-band .kanji { right: 6%; top: 14px; font-size: 64px; }
-.hero-kanji { left: 12px; top: 170px; opacity: .16; z-index: 0;
-  font-size: clamp(56px, calc((100vw - 1160px) / 2 - 30px), 130px); }  /* fits in the margin left of the content */
 .kanji-sm { font-family: var(--font-head); font-size: 15px; color: var(--gold); opacity: .7; letter-spacing: .15em; }
 @media (max-width: 860px) { .kanji { display: none; } }
 
@@ -329,12 +324,6 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 .error-torii { display: block; width: 110px; margin: 0 auto 10px; filter: drop-shadow(0 0 20px rgba(229,83,58,.35)); }
 
 /* home: lanterns and falling sakura petals */
-.hero .lantern { position: absolute; width: 46px; filter: drop-shadow(0 0 18px rgba(255,122,82,.7)); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; z-index: 1; }
-.hero .lantern.l1 { left: 2.5%; top: 0; }
-.hero .lantern.l2 { left: 7%; top: 0; width: 36px; animation-delay: -2.5s; }
-.hero .lantern.l3 { right: 2.5%; top: 0; animation-delay: -1.2s; }
-.hero .lantern.l4 { right: 7%; top: 0; width: 36px; animation-delay: -3.7s; }
-@keyframes sway { 50% { transform: rotate(4deg); } }
 .petals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .petals i { position: absolute; top: -30px; width: 14px; height: 14px; background: #f6b8c8; opacity: .75;
   -webkit-mask: url(img/icon_sakura.svg) center / contain no-repeat; mask: url(img/icon_sakura.svg) center / contain no-repeat;
@@ -350,4 +339,28 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 .petals i:nth-child(9) { left: 15%; animation-delay: -12s; width: 12px; height: 12px; }
 @keyframes fall { to { transform: translate(-80px, 700px) rotate(540deg); } }
 .hero .wrap { z-index: 2; }
-@media (max-width: 860px) { .hero .lantern { display: none; } }
+
+/* curtain of small 花火 columns behind the home hero, fading out towards the text */
+.kanji-curtain { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: 0 1.5%; pointer-events: none; z-index: 0;
+  -webkit-mask: radial-gradient(70% 90% at 32% 45%, transparent 25%, #000 75%); mask: radial-gradient(70% 90% at 32% 45%, transparent 25%, #000 75%); }
+.kanji-curtain span { writing-mode: vertical-rl; font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: .55em;
+  color: var(--gold); opacity: .07; white-space: nowrap; user-select: none; }
+.kanji-curtain span:nth-child(even) { padding-top: 60px; opacity: .05; }
+
+/* lanterns under the nav (every page) + easter egg */
+.lanterns { position: absolute; top: 64px; left: 0; right: 0; height: 0; z-index: 15; pointer-events: none; }
+.lantern { position: absolute; top: 0; width: 44px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255,122,82,.6)); transition: filter .25s; }
+.lantern img { display: block; width: 100%; }
+.lantern.sm { width: 34px; animation-delay: -2.5s; }
+.lantern:nth-child(3) { animation-delay: -1.2s; } .lantern:nth-child(4) { animation-delay: -3.7s; }
+.lantern:hover { filter: drop-shadow(0 0 26px rgba(255,170,90,1)) brightness(1.25); animation-duration: 1.4s; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@media (max-width: 860px) { .lanterns { display: none; } }
+.burst { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 16; }
+.burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c);
+  animation: spark .9s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.burst b { position: absolute; left: 50%; top: 0; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-head); font-size: 20px;
+  color: var(--gold); text-shadow: 0 0 14px rgba(242,193,78,.8); animation: cheer 1.4s ease-out forwards; }
+@keyframes cheer { from { opacity: 0; transform: translate(-50%, 10px); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
