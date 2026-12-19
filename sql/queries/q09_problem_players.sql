@@ -32,5 +32,5 @@ FROM users u
 LEFT JOIN report_counts rc ON rc.user_id = u.user_id
 LEFT JOIN attendance a     ON a.user_id  = u.user_id
 WHERE COALESCE(rc.reports, 0) >= 2  -- has as least 2 reports
-   OR ROUND(100.0 * a.no_shows / NULLIF(a.counted_seats, 0), 1) >= 30 -- or no-show rate is 30% or more
+    OR ROUND(100.0 * a.no_shows / NULLIF(a.counted_seats, 0), 1) >= 30 -- or no-show rate is 30 percent or more
 ORDER BY reports DESC, no_show_pct DESC NULLS LAST;

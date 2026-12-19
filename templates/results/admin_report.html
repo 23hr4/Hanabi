@@ -5,9 +5,11 @@
   <div class="card pad gold-top auth">
     <span class="kicker">Admin · Night {{ r.night_id }}</span>
     <h2 class="page-title">Report #{{ r.report_id }}</h2>
-    <p class="sub"><a class="link" href="{{ url_for('results.admin_reports') }}">← All reports</a></p>
+    <div style="margin:16px 0;">
+      <a class="btn sm ghost" href="{{ url_for('results.admin_reports') }}">Back to all reports</a>
+    </div>
 
-    <table class="tbl" style="margin-top:16px;">
+    <table class="tbl" style="margin-top:0;">
       <tr><th>Reported</th><td><b>{{ r.reported }}</b> ({{ r.reports_against }} report(s) in total)</td></tr>
       <tr><th>By</th><td>{{ r.reporter }}</td></tr>
       <tr><th>Reason</th><td>{{ r.reason.replace('_', ' ') }}</td></tr>
