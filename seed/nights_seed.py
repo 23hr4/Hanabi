@@ -4,9 +4,11 @@
 import random
 from datetime import date, datetime, timedelta
 
-TODAY = datetime(2026, 11, 29)           # "now" for the sample data
-PAST_FROM = date(2024, 12, 1)            # completed / cancelled nights: last two years
-FUTURE_FROM, FUTURE_TO = date(2026, 12, 5), date(2027, 3, 31)   # upcoming nights
+# All dates are relative to the day init_db runs, so past nights are never left "scheduled".
+TODAY = datetime.combine(date.today(), datetime.min.time())   # "now" for the sample data (midnight)
+PAST_FROM = (TODAY - timedelta(days=730)).date()               # completed / cancelled nights: last two years
+FUTURE_FROM = (TODAY + timedelta(days=1)).date()               # upcoming nights: from tomorrow
+FUTURE_TO = (TODAY + timedelta(days=120)).date()               # ... to about four months ahead
 
 N_COMPLETED, N_UPCOMING, N_CANCELLED = 1300, 100, 50   # more data for the speed tests (NFR)
 
