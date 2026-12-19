@@ -139,20 +139,22 @@ function Tunnel(canvas) {
   const fly = { x: 0, y: 0, trail: [] };
   let showFly = true;
   function firefly(t, rise) {
-    const tt = t * 9, dz = 2.6;
-    const wx = Math.sin(tt * 1.3) * .32 + Math.sin(tt * 3.1) * .08;
-    const wy = camH - .15 + Math.sin(tt * 2.2) * .22 + rise * 3.5;          // climbs ahead of us when we rise
+    // slow, smooth drift (no jitter); it also drifts nearer and farther, so its size follows the distance
+    const sec = t * 3;
+    const dz = 3.2 + 1.2 * Math.sin(sec * .7 + .5) + rise * 4;                // farther away as it flies up
+    const wx = Math.sin(sec * .55) * .3;
+    const wy = camH - .35 + Math.sin(sec * .45 + 1) * .15 + rise * 8.5;           // climbs ahead of us when we rise
     const s = H * .95 / dz;
     fly.x = W / 2 + wx * s; fly.y = H * .56 + lift + (camH - wy) * s;
-    fly.trail.push([fly.x, fly.y]); if (fly.trail.length > 14) fly.trail.shift();
-    const pulse = .75 + .25 * Math.sin(tt * 7);
+    fly.trail.push([fly.x, fly.y]); if (fly.trail.length > 10) fly.trail.shift();
+    const pulse = .8 + .2 * Math.sin(sec * 3), glow = Math.max(8, s * .2), core = Math.max(1.4, s * .018);
     ctx.globalCompositeOperation = 'lighter';
-    fly.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / fly.trail.length * .35; ctx.fillStyle = '#d6ff7a';
-      ctx.beginPath(); ctx.arc(x, y, 1.5 + i * .12, 0, 7); ctx.fill(); });
-    const g = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, 26);
+    fly.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / fly.trail.length * .25; ctx.fillStyle = '#d6ff7a';
+      ctx.beginPath(); ctx.arc(x, y, core * (.4 + i * .05), 0, 7); ctx.fill(); });
+    const g = ctx.createRadialGradient(fly.x, fly.y, 0, fly.x, fly.y, glow);
     g.addColorStop(0, `rgba(236,255,170,${pulse})`); g.addColorStop(.25, `rgba(190,255,110,${.45 * pulse})`); g.addColorStop(1, 'rgba(160,255,90,0)');
-    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fly.x, fly.y, 26, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fbffe6'; ctx.beginPath(); ctx.arc(fly.x, fly.y, 2.4, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fly.x, fly.y, glow, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fbffe6'; ctx.beginPath(); ctx.arc(fly.x, fly.y, core, 0, 7); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   }
   const STARS = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 1.2 + .3]);
