@@ -22,7 +22,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }  /* same width on short and long pages: no jump when the scrollbar appears */
 body { font-family: var(--font-body); color: var(--text); background: var(--ink); line-height: 1.55; overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -53,7 +53,7 @@ nav.top a.l.on::after { content: ""; display: block; height: 2px; background: va
 .hero { position: relative; min-height: 640px; overflow: hidden;
   background: radial-gradient(90% 80% at 75% 0%, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-low) 80%, var(--ink) 100%); }
 .hero #stars, .hero #sky { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero .land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 320px; }
+.hero .land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 410px; }
 .hero .wrap { position: relative; padding-top: 90px; padding-bottom: 260px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: start; }
 .kicker { display: inline-flex; align-items: center; gap: 12px; color: var(--gold); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; font-weight: 700; }
 .kicker::before { content: ""; width: 34px; height: 1px; background: var(--gold); }
@@ -198,7 +198,7 @@ footer .logo { font-size: 26px; color: var(--text); }
 .flash { padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
 .flash.error { border-color: var(--vermilion); color: #ffb4a6; }
 .flash.success { border-color: var(--green); }
-.hero .wordmark { font-family: var(--font-logo); font-weight: 400; font-size: clamp(90px, 13vw, 168px); line-height: .95; color: #fff; margin: 6px 0 4px;
+.hero .wordmark { font-family: var(--font-logo); font-weight: 400; font-size: clamp(104px, 15vw, 196px); line-height: .95; color: #fff; margin: 34px 0 10px;
   text-shadow: 0 0 30px rgba(255,220,140,.45), 0 0 80px rgba(120,140,255,.45); }
 
 /* ================= INTRO ================= */
@@ -209,7 +209,7 @@ footer .logo { font-size: 26px; color: var(--text); }
 #intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #intro .mark { position: relative; text-align: center; opacity: 0; transform: scale(.92); filter: blur(8px); transition: all 1.1s cubic-bezier(.2,.7,.2,1); }
 #intro.show-logo .mark { opacity: 1; transform: none; filter: none; }
-#intro .mark h1 { font-family: var(--font-logo); font-weight: 400; font-size: clamp(64px, 14vw, 150px); line-height: 1; color: #fff;
+#intro .mark h1 { font-family: var(--font-logo); font-weight: 400; font-size: clamp(90px, 19vw, 250px); line-height: 1; color: #fff;
   text-shadow: 0 0 30px rgba(255,220,140,.55), 0 0 80px rgba(120,140,255,.5); }
 #intro .mark p { margin-top: 14px; letter-spacing: .4em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
 #intro .skip { position: absolute; bottom: 24px; right: 24px; background: none; border: 1px solid var(--line-soft); color: var(--muted); padding: 6px 14px; border-radius: 99px; cursor: pointer; font-size: 13px; }
@@ -259,3 +259,133 @@ a.chip { text-decoration: none; color: inherit; }
 .star-input label { font-size: 34px; line-height: 1; color: var(--line-soft); cursor: pointer; margin: 0; }
 .star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: var(--gold); }
 .star-input input:focus-visible + label { outline: 2px solid var(--gold); }
+
+/* ================= JAPANESE THEME PASS (M4) ================= */
+/* Each area has its team icon + colour: catalog = sakura/yellow, profiles = dragonfly/red,
+   nights = fan/green, participation = star/blue, scores & reports = cloud/white. */
+body { --area-icon: url(img/icon_sakura.svg); --area-c: var(--gold); }
+body[data-area="catalog"]       { --area-icon: url(img/icon_sakura.svg);    --area-c: var(--yellow); }
+body[data-area="users"]         { --area-icon: url(img/icon_dragonfly.svg); --area-c: var(--red); }
+body[data-area="nights"]        { --area-icon: url(img/icon_fan.svg);       --area-c: var(--green); }
+body[data-area="participation"] { --area-icon: url(img/icon_star.svg);      --area-c: var(--blue); }
+body[data-area="results"]       { --area-icon: url(img/icon_cloud.svg);     --area-c: var(--white); }
+
+/* kicker: team icon instead of the plain line */
+.kicker::before { width: 18px; height: 18px; background: var(--area-c);
+  -webkit-mask: var(--area-icon) center / contain no-repeat; mask: var(--area-icon) center / contain no-repeat; }
+.kicker::after { content: ""; width: 28px; height: 1px; background: var(--gold); opacity: .6; }
+
+/* night-sky band behind the top of inner pages */
+.sky-band { position: relative; height: 210px; margin-bottom: -210px; overflow: hidden; pointer-events: none;
+  background: radial-gradient(70% 120% at 80% 0%, var(--sky-top) 0%, var(--sky-mid) 40%, transparent 85%); }
+.sky-band .fw { position: absolute; opacity: .55; }
+.sky-band .fw.a { width: 150px; right: 12%; top: 10px; }
+.sky-band .fw.b { width: 80px; right: 24%; top: 54px; opacity: .35; }
+.sky-band .skyline { position: absolute; left: 0; bottom: 0; width: 100%; height: 70px; object-fit: cover; object-position: bottom; opacity: .55; }
+.sky-band::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--ink)); }
+main, .flashes { position: relative; }  /* above the sky band, without a z-index so the home intro can still cover the page */
+@media (max-width: 860px) { .sky-band .fw { display: none; } }
+
+/* vertical 花火 ("hanabi" = fireworks) watermark */
+.kanji { position: absolute; writing-mode: vertical-rl; font-family: var(--font-head); font-weight: 800; letter-spacing: .2em;
+  color: var(--gold); opacity: .10; user-select: none; pointer-events: none; }
+.sky-band .kanji { right: 6%; top: 14px; font-size: 64px; }
+.kanji-sm { font-family: var(--font-head); font-size: 15px; color: var(--gold); opacity: .7; letter-spacing: .15em; }
+@media (max-width: 860px) { .kanji { display: none; } }
+
+/* cards: faint seigaiha waves in the corner of the gold-top cards */
+.card.gold-top::after { content: ""; position: absolute; right: 0; bottom: 0; width: 220px; height: 110px; pointer-events: none; opacity: .5; z-index: -1;
+  border-radius: 0 0 var(--r) 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cg fill='none' stroke='%23f2c14e' stroke-opacity='.10'%3E%3Ccircle cx='22' cy='22' r='20'/%3E%3Ccircle cx='22' cy='22' r='14'/%3E%3Ccircle cx='22' cy='22' r='8'/%3E%3Ccircle cx='0' cy='22' r='20'/%3E%3Ccircle cx='44' cy='22' r='20'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(135deg, transparent 30%, #000); mask: linear-gradient(135deg, transparent 30%, #000); }
+.card.gold-top { isolation: isolate; }
+
+/* chips: small spark instead of a dot */
+.chip::before { width: 9px; height: 9px; border-radius: 0; background: var(--c, var(--gold));
+  -webkit-mask: url(img/spark_gold.svg) center / contain no-repeat; mask: url(img/spark_gold.svg) center / contain no-repeat; }
+
+/* leaderboard: firework medals for the top three rows */
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child { font-weight: 800; color: var(--gold); }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child::before {
+  content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: -5px; background: center / contain no-repeat; }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(1) td:first-child::before { background-image: url(img/spark_gold.svg); }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(2) td:first-child::before { background-image: url(img/spark_red.svg); }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(3) td:first-child::before { background-image: url(img/spark_blue.svg); }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) { background: linear-gradient(90deg, var(--gold-soft), transparent 60%); }
+
+/* empty states get a small paper lantern (class added by the script in base.html) */
+.empty { display: flex; align-items: center; gap: 12px; }
+.empty::before { content: ""; width: 22px; height: 36px; flex: none; background: url(img/lantern.svg) center / contain no-repeat;
+  filter: drop-shadow(0 0 8px rgba(229,83,58,.55)); }
+td.empty { display: table-cell; }
+td.empty::before { display: inline-block; vertical-align: middle; margin-right: 10px; }
+
+/* error pages: torii gate */
+.error-torii { display: block; width: 110px; margin: 0 auto 10px; filter: drop-shadow(0 0 20px rgba(229,83,58,.35)); }
+
+/* home: lanterns and falling sakura petals */
+.petals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.petals i { position: absolute; top: -30px; width: 14px; height: 14px; background: #f6b8c8; opacity: .75;
+  -webkit-mask: url(img/icon_sakura.svg) center / contain no-repeat; mask: url(img/icon_sakura.svg) center / contain no-repeat;
+  animation: fall 14s linear infinite; }
+.petals i:nth-child(1) { left: 8%;  animation-delay: 0s; }
+.petals i:nth-child(2) { left: 22%; animation-delay: -3s; width: 10px; height: 10px; }
+.petals i:nth-child(3) { left: 35%; animation-delay: -7s; }
+.petals i:nth-child(4) { left: 48%; animation-delay: -1.5s; width: 18px; height: 18px; }
+.petals i:nth-child(5) { left: 60%; animation-delay: -9s; width: 11px; height: 11px; }
+.petals i:nth-child(6) { left: 70%; animation-delay: -5s; }
+.petals i:nth-child(7) { left: 80%; animation-delay: -11s; width: 16px; height: 16px; }
+.petals i:nth-child(8) { left: 90%; animation-delay: -4s; width: 10px; height: 10px; }
+.petals i:nth-child(9) { left: 15%; animation-delay: -12s; width: 12px; height: 12px; }
+@keyframes fall { to { transform: translate(-80px, 700px) rotate(540deg); } }
+.hero .wrap { z-index: 2; }
+
+/* curtain of small 花火 columns behind the home hero, fading out towards the text */
+.kanji-curtain { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: 0 1.5%; pointer-events: none; z-index: 0;
+  -webkit-mask: radial-gradient(70% 90% at 32% 45%, transparent 25%, #000 75%); mask: radial-gradient(70% 90% at 32% 45%, transparent 25%, #000 75%); }
+.kanji-curtain span { writing-mode: vertical-rl; font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: .55em;
+  color: var(--gold); opacity: .07; white-space: nowrap; user-select: none; }
+.kanji-curtain span:nth-child(even) { padding-top: 60px; opacity: .05; }
+
+/* lanterns under the nav (every page) + easter egg */
+.lanterns { position: absolute; top: 64px; left: 0; right: 0; height: 0; z-index: 15; pointer-events: none; }
+.lantern { position: absolute; top: 0; width: 44px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255,122,82,.6)); transition: filter .25s; }
+.lantern img { display: block; width: 100%; }
+.lantern.sm { width: 34px; animation-delay: -2.5s; }
+.lantern:nth-child(3) { animation-delay: -1.2s; } .lantern:nth-child(4) { animation-delay: -3.7s; }
+.lantern:hover { filter: drop-shadow(0 0 26px rgba(255,170,90,1)) brightness(1.25); animation-duration: 1.4s; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@media (max-width: 860px) { .lanterns { display: none; } }
+.burst { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 16; }
+.burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c);
+  animation: spark .9s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+.burst b { position: absolute; left: 50%; top: 0; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-head); font-size: 20px;
+  color: var(--gold); text-shadow: 0 0 14px rgba(242,193,78,.8); animation: cheer 1.4s ease-out forwards; }
+@keyframes cheer { from { opacity: 0; transform: translate(-50%, 10px); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
+
+/* intro: torii tunnel canvas sits under the fireworks canvas and fades out when the sky opens */
+#intro canvas.tunnel { z-index: 0; }
+
+/* log in / register: torii path climbing a mountain to a shrine (static/img/torii_mountain.svg) */
+/* two nested masks: the wrapper fades the bottom, the picture fades towards the form */
+.mountain-wrap { position: absolute; top: 64px; left: 0; width: min(52vw, 720px); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 50%, transparent 90%); mask: linear-gradient(#000 50%, transparent 90%); }
+.mountain { display: block; width: 100%; height: auto;
+  transform: scaleX(-1);   /* mirrored: moon on the left, the path climbs towards the form */
+  -webkit-mask: linear-gradient(270deg, #000 70%, transparent); mask: linear-gradient(270deg, #000 70%, transparent); }
+/* on these two pages the form moves to the right so the mountain has room */
+body[data-ep="users.login"] main, body[data-ep="users.register"] main { min-height: 680px; }
+@media (min-width: 861px) { body[data-ep="users.login"] .auth, body[data-ep="users.register"] .auth { margin: 0 0 0 auto; } }
+@media (max-width: 860px) { .mountain-wrap { display: none; } }
+
+/* intro end: the logo flies to the home wordmark while the night sky behind it fades */
+#intro .mark h1 { transition: transform 1.1s cubic-bezier(.6,.05,.25,1); }
+#intro.flying { background: transparent; transition: background 1s ease; }
+#intro.flying canvas, #intro.flying .mark p, #intro.flying .skip { opacity: 0; transition: opacity .8s ease; }
+body.logo-flying .hero .wordmark { opacity: 0; }
+
+/* home: the landscape melts into the page colour instead of ending on a line */
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px; pointer-events: none; z-index: 1;
+  background: linear-gradient(transparent, var(--ink)); }

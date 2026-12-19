@@ -78,15 +78,111 @@ function Fireworks(canvas, fade = 0.16) {
 /* ================= INTRO ================= */
 const ifx = Fireworks(intro.querySelector('canvas'), .12);
 let timers = [];
+/* The intro logo flies to where the big "Hanabi" sits on the home page, then the intro fades away. */
+function flyLogo() {
+  const h = intro.querySelector('.mark h1'), target = document.querySelector('.hero .wordmark');
+  if (!h || !target || !intro.classList.contains('show-logo') || reduce) return false;
+  const box = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+  const a = box(h), b = box(target), hr = h.getBoundingClientRect();
+  const k = parseFloat(getComputedStyle(target).fontSize) / parseFloat(getComputedStyle(h).fontSize);
+  h.style.transformOrigin = `${a.left - hr.left}px ${a.top - hr.top}px`;
+  h.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${k})`;
+  intro.classList.add('flying');
+  document.body.classList.add('logo-flying');
+  return true;
+}
 function endIntro() {
   timers.forEach(clearTimeout); timers = [];
+  if (typeof tunnel !== 'undefined') tunnel.stop();
+  if (!intro.classList.contains('flying') && flyLogo()) {      // first the flight, then the fade
+    timers.push(setTimeout(() => { document.body.classList.remove('logo-flying'); endIntro(); }, 1150));
+    return;
+  }
   intro.classList.add('done');
   setTimeout(() => { ifx.stop(); ifx.clear(); }, 950);
   try { sessionStorage.setItem('hanabi-intro', '1'); } catch (e) {}
 }
+/* ================= TORII TUNNEL (senbon torii, like Fushimi Inari) =================
+   The camera flies through a row of red gates, then the sky opens and the fireworks start. */
+function Tunnel(canvas) {
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, raf = 0, lift = 0, camH = 1.25;   // lift = looking up (horizon drops), camH = eye height (rises)
+  const fit = () => { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height;
+    canvas.width = W * devicePixelRatio; canvas.height = H * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  const N = 22, GAP = 1.5, CAM_H = 1.25;                 // gates, distance between gates, eye height
+  const SKY = [15, 24, 80], RED = [216, 64, 47], BLACK = [26, 22, 34];
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+
+  function gate(z, camZ, sway) {
+    const dz = z - camZ; if (dz < .25) return;
+    const F = H * .95, s = F / dz, cx = W / 2 + sway * s, hy = H * .56 + lift;
+    const X = x => cx + x * s, Y = y => hy + (camH - y) * s;
+    const fog = Math.min(1, dz / (N * GAP * .75)), red = mix(RED, SKY, fog), blk = mix(BLACK, SKY, fog);
+    ctx.fillStyle = red;
+    for (const side of [-1, 1]) {                              // pillars (hashira)
+      ctx.fillRect(X(side * 1.3 - .12), Y(3.05), .24 * s, (3.05 - .3) * s);
+      ctx.fillStyle = blk; ctx.fillRect(X(side * 1.3 - .15), Y(.3), .3 * s, .3 * s); ctx.fillStyle = red;   // black base (kamebara)
+    }
+    ctx.fillRect(X(-1.62), Y(2.62), 3.24 * s, .16 * s);        // lower beam (nuki)
+    ctx.fillRect(X(-.08), Y(3.0), .16 * s, .38 * s);           // centre post (gakuzuka)
+    ctx.beginPath();                                            // top beam (kasagi) with upturned ends
+    ctx.moveTo(X(-2.0), Y(3.42)); ctx.quadraticCurveTo(X(0), Y(3.12), X(2.0), Y(3.42));
+    ctx.lineTo(X(1.85), Y(3.08)); ctx.quadraticCurveTo(X(0), Y(2.9), X(-1.85), Y(3.08)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = blk;                                        // black cap on the top beam
+    ctx.beginPath(); ctx.moveTo(X(-2.05), Y(3.5)); ctx.quadraticCurveTo(X(0), Y(3.2), X(2.05), Y(3.5));
+    ctx.lineTo(X(2.0), Y(3.42)); ctx.quadraticCurveTo(X(0), Y(3.12), X(-2.0), Y(3.42)); ctx.closePath(); ctx.fill();
+  }
+
+  const STARS = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 1.2 + .3]);
+  function draw(camZ, t, rise) {
+    lift = rise * H * .95; camH = CAM_H + rise * 7;   // tilt up and climb: near gates fall away fast, the horizon sinks
+    const g = ctx.createLinearGradient(0, -lift * .4, 0, H + lift);   // night sky, the glow sinks as we rise
+    g.addColorStop(0, '#060a26'); g.addColorStop(.56, '#142067'); g.addColorStop(1, '#070c2e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f3eee0';                                   // stars fade in up in the sky
+    for (const [sx, sy, sr] of STARS) { ctx.globalAlpha = rise * .8 * sr / 1.5; ctx.fillRect(sx * W, sy * H * .8 - (1 - rise) * 40, sr, sr); }
+    ctx.globalAlpha = 1;
+    const hy = H * .56 + lift;                                  // stone path to the horizon
+    ctx.fillStyle = '#0b113a'; ctx.beginPath(); ctx.moveTo(W * .5 - 6, hy); ctx.lineTo(W * .5 + 6, hy); ctx.lineTo(W * .9, H); ctx.lineTo(W * .1, H); ctx.fill();
+    ctx.strokeStyle = 'rgba(170,177,216,.08)'; ctx.lineWidth = 1;   // paving lines moving towards us
+    for (let i = 0; i < 14; i++) { const zz = ((i * 1.1 - camZ) % 15.4 + 15.4) % 15.4 + .4, y = hy + camH * H * .95 / zz;
+      if (y < H) { const half = (W * .4) * (y - hy) / (H - hy); ctx.beginPath(); ctx.moveTo(W / 2 - half, y); ctx.lineTo(W / 2 + half, y); ctx.stroke(); } }
+    for (let i = N - 1; i >= 0; i--) gate(2 + i * GAP, camZ, Math.sin((2 + i * GAP) * .18) * .25);   // far to near
+  }
+
+  return {
+    play(ms, done) {
+      // Starts at a calm speed and keeps accelerating (about twice as fast at the end). When the camera
+      // reaches the second-to-last gate it starts to rise, glides over the last gate and up into the sky.
+      const t0 = performance.now(), zp = 2 + (N - 2) * GAP, zs = zp - .5, D = zp + 6;
+      const travel = u => .76 * u + .24 * u * u * u;   // speed .76 at the start, 1.48 at the end
+      const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+      let fired = false;
+      const step = now => {
+        const t = Math.min(1, (now - t0) / ms), z = D * travel(t);
+        const rise = ease(Math.min(1, Math.max(0, (z - zs) / (D - zs))));
+        draw(z, t, rise);
+        if (!fired && rise >= .75) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    },
+    stop() { cancelAnimationFrame(raf); },
+  };
+}
+
+const tunnelCanvas = document.createElement('canvas');
+tunnelCanvas.className = 'tunnel';
+intro.prepend(tunnelCanvas);
+const tunnel = Tunnel(tunnelCanvas);
+
 function playIntro() {
   intro.classList.remove('done', 'show-logo');
-  if (reduce) { intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
+  if (reduce) { tunnelCanvas.remove(); intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
+  tunnel.play(3000, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
+}
+function fireworks() {
   ifx.clear(); ifx.start();
   const { W, H } = ifx.size();
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
