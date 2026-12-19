@@ -19,7 +19,13 @@
       <tbody>
         {% for p in rows %}
         <tr>
-          <td><a href="{{ url_for('users.view_profile', username=p.username) }}"><b>{{ p.username }}</b></a></td>
+          <td>
+            {% if p.account_status == 'active' %}
+              <a href="{{ url_for('users.view_profile', username=p.username) }}"><b>{{ p.username }}</b></a>
+            {% else %}
+              <b>{{ p.username }}</b> <span class="sub">({{ p.account_status }})</span>
+            {% endif %}
+          </td>
           <td>{{ p.reports }}</td>
           <td>{{ p.no_shows if p.no_shows is not none else '—' }}</td>
           <td>{{ (p.no_show_pct ~ '%') if p.no_show_pct is not none else '—' }}</td>

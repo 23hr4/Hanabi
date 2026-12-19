@@ -282,7 +282,11 @@ def admin_reports():
 def admin_problem_players():
     """Q-09: players with repeated reports or a high no-show rate (FR-20). Admins only."""
     _require_admin()
-    rows = query(Q09_PROBLEM_PLAYERS)
+    # Q-09 as a subquery, plus each player's account status (suspended profiles can't be opened)
+    rows = query(f"""SELECT q09.*, u.account_status
+                     FROM ({Q09_PROBLEM_PLAYERS}) q09
+                     JOIN users u ON u.user_id = q09.user_id
+                     ORDER BY q09.reports DESC, q09.no_show_pct DESC NULLS LAST""", None)
     return render_template("results/admin_problem_players.html", rows=rows)
 
 
