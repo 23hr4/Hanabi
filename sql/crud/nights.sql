@@ -57,6 +57,20 @@ WHERE night_id = %s
 RETURNING night_id;
 
 
+-- D: delete a session (host or co-host who manages sessions) -----------------
+-- Used by delete_session() in routes/nights.py. The one real DELETE for sessions:
+-- only a 'planned' session that nobody ever took a seat in. Anything with seats,
+-- scores or history is cancelled instead (UPDATE), so no history is lost.
+-- Zero rows deleted = not planned, or it has seat rows: tell the user to cancel it.
+-- params: session_id
+DELETE FROM game_sessions gs
+WHERE gs.session_id = %s
+  AND gs.status = 'planned'
+  AND NOT EXISTS (SELECT 1 FROM session_seats ss
+                  WHERE ss.session_id = gs.session_id)
+RETURNING gs.session_id;
+
+
 -- Finalize a session (FR-18) ------------------------------------------------
 -- Used by mark_session_finalized() in routes/nights.py
 -- Only the night's host can finalize, and only a session
