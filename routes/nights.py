@@ -2,6 +2,7 @@
 
     game_nights:    scheduled --Start night--> ongoing --Complete night--> completed
                     scheduled --Cancel-------> cancelled
+                    scheduled --never started, the day after ends_at--> cancelled (expire_unstarted_nights)
     game_sessions:  planned --Start session--> in_progress --Finalize (Zeynep)--> finalized
                     planned / in_progress --Cancel, or night completed with nobody checked in--> cancelled
 
@@ -98,6 +99,41 @@ def cancel_empty_sessions(cur, night_id=None):
     session_ids = [row["session_id"] for row in cur.fetchall()]
     _cancel_reserved_seats(cur, session_ids)
     return len(session_ids)
+
+
+def expire_unstarted_nights(cur):
+    """A night that was never started is cancelled the day after it ends,
+    with its sessions and their reserved seats, the same way the Cancel button does.
+    Only 'scheduled' nights change: an 'ongoing' night is left to its host,
+    because check-in is only open while a night is ongoing.
+    Runs when /nights or a night page is opened. Returns the number of nights cancelled.
+    """
+    cur.execute(
+        """UPDATE game_nights
+           SET status = 'cancelled'
+           WHERE status = 'scheduled'
+             AND ends_at::date < CURRENT_DATE
+           RETURNING night_id"""
+    )
+    night_ids = [row["night_id"] for row in cur.fetchall()]
+    if night_ids:
+        cur.execute(
+            """UPDATE game_sessions
+               SET status = 'cancelled'
+               WHERE night_id = ANY(%s)
+                 AND status IN ('planned', 'in_progress')
+               RETURNING session_id""",
+            (night_ids,),
+        )
+        _cancel_reserved_seats(cur, [row["session_id"] for row in cur.fetchall()])
+    return len(night_ids)
+
+
+def _expire_old_nights():
+    """expire_unstarted_nights() in its own transaction, before a page reads the nights."""
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        expire_unstarted_nights(cur)
 
 
 def _cancel_reserved_seats(cur, session_ids):
@@ -324,6 +360,7 @@ def list_nights():
     if args.get("game_id"):
         params["game_id"] = args.get("game_id", type=int)
 
+    _expire_old_nights()
     nights = query(Q03, params)
     if g.user and args.get("joinable") == "1":
         eligible_nights = query(Q04, {"user_id": g.user["user_id"]})
@@ -360,6 +397,7 @@ def list_nights():
 
 @bp.route("/nights/<int:night_id>")
 def night_detail(night_id):
+    _expire_old_nights()
     night = _get_night_or_404(night_id)
     participation = query(
         """SELECT COUNT(*) AS joined, COUNT(*) FILTER (WHERE user_id = %s) > 0 AS viewer_joined

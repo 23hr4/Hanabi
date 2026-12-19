@@ -57,6 +57,23 @@ WHERE night_id = %s
 RETURNING night_id;
 
 
+-- Expire a night that was never started -------------------------------------
+-- Used by expire_unstarted_nights() in routes/nights.py, when /nights or a night page opens.
+-- A 'scheduled' night is cancelled the day after it ends. ONE transaction with the
+-- statement below and the seat cancel (same as cancelling a night by hand).
+-- 'ongoing' nights are not touched: only their host completes them.
+UPDATE game_nights
+SET status = 'cancelled'
+WHERE status = 'scheduled'
+  AND ends_at::date < CURRENT_DATE
+RETURNING night_id;
+
+-- their open sessions -- params: list of night_ids from above
+UPDATE game_sessions
+SET status = 'cancelled'
+WHERE night_id = ANY(%s)
+  AND status IN ('planned', 'in_progress')
+RETURNING session_id;
 -- D: delete a session (host or co-host who manages sessions) -----------------
 -- Used by delete_session() in routes/nights.py. The one real DELETE for sessions:
 -- only a 'planned' session that nobody ever took a seat in. Anything with seats,
