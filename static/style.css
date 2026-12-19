@@ -22,7 +22,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }  /* same width on short and long pages: no jump when the scrollbar appears */
 body { font-family: var(--font-body); color: var(--text); background: var(--ink); line-height: 1.55; overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -198,7 +198,7 @@ footer .logo { font-size: 26px; color: var(--text); }
 .flash { padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
 .flash.error { border-color: var(--vermilion); color: #ffb4a6; }
 .flash.success { border-color: var(--green); }
-.hero .wordmark { font-family: var(--font-logo); font-weight: 400; font-size: clamp(90px, 13vw, 168px); line-height: .95; color: #fff; margin: 6px 0 4px;
+.hero .wordmark { font-family: var(--font-logo); font-weight: 400; font-size: clamp(104px, 15vw, 196px); line-height: .95; color: #fff; margin: 34px 0 10px;
   text-shadow: 0 0 30px rgba(255,220,140,.45), 0 0 80px rgba(120,140,255,.45); }
 
 /* ================= INTRO ================= */
@@ -285,12 +285,16 @@ body[data-area="results"]       { --area-icon: url(img/icon_cloud.svg);     --ar
 .sky-band::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--ink)); }
 main, .flashes { position: relative; z-index: 1; }
 @media (max-width: 860px) { .sky-band .fw { display: none; } }
+.sky-band .lantern { position: absolute; top: 0; width: 34px; filter: drop-shadow(0 0 14px rgba(255,122,82,.65)); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; }
+.sky-band .lantern.l { left: 1.5%; } .sky-band .lantern.r { right: 1.5%; animation-delay: -2.5s; }
+@media (max-width: 860px) { .sky-band .lantern { display: none; } }
 
 /* vertical 花火 ("hanabi" = fireworks) watermark */
 .kanji { position: absolute; writing-mode: vertical-rl; font-family: var(--font-head); font-weight: 800; letter-spacing: .2em;
   color: var(--gold); opacity: .10; user-select: none; pointer-events: none; }
-.sky-band .kanji { right: 3%; top: 14px; font-size: 64px; }
-.hero-kanji { left: 1%; top: 70px; font-size: 68px; opacity: .08; z-index: 0; }
+.sky-band .kanji { right: 6%; top: 14px; font-size: 64px; }
+.hero-kanji { left: 12px; top: 170px; opacity: .16; z-index: 0;
+  font-size: clamp(56px, calc((100vw - 1160px) / 2 - 30px), 130px); }  /* fits in the margin left of the content */
 .kanji-sm { font-family: var(--font-head); font-size: 15px; color: var(--gold); opacity: .7; letter-spacing: .15em; }
 @media (max-width: 860px) { .kanji { display: none; } }
 
@@ -326,8 +330,10 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 
 /* home: lanterns and falling sakura petals */
 .hero .lantern { position: absolute; width: 46px; filter: drop-shadow(0 0 18px rgba(255,122,82,.7)); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; z-index: 1; }
-.hero .lantern.l1 { left: 46%; top: 0; }
-.hero .lantern.l2 { left: 52%; top: 0; width: 36px; animation-delay: -2.5s; }
+.hero .lantern.l1 { left: 2.5%; top: 0; }
+.hero .lantern.l2 { left: 7%; top: 0; width: 36px; animation-delay: -2.5s; }
+.hero .lantern.l3 { right: 2.5%; top: 0; animation-delay: -1.2s; }
+.hero .lantern.l4 { right: 7%; top: 0; width: 36px; animation-delay: -3.7s; }
 @keyframes sway { 50% { transform: rotate(4deg); } }
 .petals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .petals i { position: absolute; top: -30px; width: 14px; height: 14px; background: #f6b8c8; opacity: .75;
