@@ -310,20 +310,30 @@ def admin_report(report_id):
             errs["action_taken"] = "Choose an action to resolve the report."
 
         if not errs:
-            # resolved_at is set only when the report is closed, and cleared if it's reopened
-            # (the table's CHECK: closed status <=> resolved_at is filled)
-            execute(
-                """UPDATE player_reports
-                   SET status = %(status)s,
-                       action_taken = %(action)s,
-                       admin_note = %(note)s,
-                       reviewed_by = %(me)s,
-                       resolved_at = CASE WHEN %(status)s IN ('resolved', 'dismissed')
-                                          THEN COALESCE(resolved_at, CURRENT_TIMESTAMP) END
-                   WHERE report_id = %(id)s""",
-                {"status": status, "action": action, "note": note,
-                 "me": g.user["user_id"], "id": report_id},
-            )
+            conn = get_db()
+            with conn, conn.cursor() as cur:     # one transaction: the report and the account change together
+                # resolved_at is set only when the report is closed, and cleared if it's reopened
+                # (the table's CHECK: closed status <=> resolved_at is filled)
+                cur.execute(
+                    """UPDATE player_reports
+                       SET status = %(status)s,
+                           action_taken = %(action)s,
+                           admin_note = %(note)s,
+                           reviewed_by = %(me)s,
+                           resolved_at = CASE WHEN %(status)s IN ('resolved', 'dismissed')
+                                              THEN COALESCE(resolved_at, CURRENT_TIMESTAMP) END
+                       WHERE report_id = %(id)s""",
+                    {"status": status, "action": action, "note": note,
+                     "me": g.user["user_id"], "id": report_id},
+                )
+                # the decision is applied to the account too, admins can't be suspended this way
+                if status == "resolved" and action in ("suspension", "removal"):
+                    new_status = "suspended" if action == "suspension" else "removed"
+                    cur.execute(
+                        "UPDATE users SET account_status = %s WHERE user_id = %s AND role <> 'admin'",
+                        (new_status, report["reported_id"]),
+                    )
+                    flash(f"{report['reported']} is now {new_status}.", "success")
             flash("Report updated.", "success")
             return redirect(url_for("results.admin_report", report_id=report_id))
 
