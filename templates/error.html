@@ -3,6 +3,7 @@
 {% block content %}
 <section class="s"><div class="wrap">
   <div class="card pad gold-top error-card">
+    <img class="error-torii" src="{{ url_for('static', filename='img/torii.svg') }}" alt="">
     <span class="kicker">Error {{ code }}</span>
     <h2 class="page-title">{{ title }}</h2>
     <p class="sub">{{ text }}</p>

@@ -8,7 +8,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+{% set area = request.blueprint or 'main' %}
+{% set fw = {'catalog': 'yellow', 'users': 'red', 'nights': 'green', 'participation': 'blue', 'results': 'white'} %}
+<body data-area="{{ area }}" data-ep="{{ request.endpoint or '' }}">
 
 <nav class="top"><div class="wrap">
   <a class="logo" href="{{ url_for('main.home') }}">Hanabi <span class="suits"><i style="--c:var(--red)"></i><i style="--c:var(--yellow)"></i><i style="--c:var(--green)"></i><i style="--c:var(--blue)"></i><i style="--c:var(--white)"></i></span></a>
@@ -27,6 +29,16 @@
   {% endif %}
 </div></nav>
 
+{% if request.endpoint != 'main.home' %}
+{# decorative night-sky band behind the top of every inner page; colours follow the area (team colours) #}
+<div class="sky-band" aria-hidden="true">
+  <img class="fw a" src="{{ url_for('static', filename='img/firework_chrysanthemum_' ~ fw.get(area, 'yellow') ~ '.svg') }}" alt="">
+  <img class="fw b" src="{{ url_for('static', filename='img/firework_ring_' ~ ('green' if area == 'nights' else 'blue') ~ '.svg') }}" alt="">
+  <span class="kanji">花火</span>
+  <img class="skyline" src="{{ url_for('static', filename='img/skyline.svg') }}" alt="">
+</div>
+{% endif %}
+
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}<div class="wrap flashes">{% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}
@@ -34,8 +46,14 @@
 <main>{% block content %}{% endblock %}</main>
 
 <footer><div class="wrap">
-  <span class="logo">Hanabi</span>
+  <span class="logo">Hanabi <span class="kanji-sm" lang="ja">花火</span></span>
   <span>BBF 302E · Board Game Community &amp; Game Night Organizer</span>
 </div></footer>
+<script>
+  /* ponytail: empty-state lines ("No sessions yet.") get a small lantern, without touching each template */
+  document.querySelectorAll('p.sub, td[colspan]').forEach(el => {
+    if (/^(No |Your library is empty)/.test(el.textContent.trim())) el.classList.add('empty');
+  });
+</script>
 </body>
 </html>

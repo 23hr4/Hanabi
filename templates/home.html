@@ -12,6 +12,10 @@
   <img class="fw" src="{{ url_for('static', filename='img/firework_ring_yellow.svg') }}" style="width:150px;right:28%;top:20px;opacity:.7" alt="">
   <img class="fw" src="{{ url_for('static', filename='img/firework_chrysanthemum_blue.svg') }}" style="width:180px;right:20%;top:230px;opacity:.8" alt="">
   <img class="fw" src="{{ url_for('static', filename='img/firework_peony_green.svg') }}" style="width:120px;right:2%;top:300px;opacity:.75" alt="">
+  <img class="lantern l1" src="{{ url_for('static', filename='img/lantern.svg') }}" alt="">
+  <img class="lantern l2" src="{{ url_for('static', filename='img/lantern.svg') }}" alt="">
+  <div class="petals" aria-hidden="true">{% for i in range(9) %}<i></i>{% endfor %}</div>
+  <span class="kanji hero-kanji" lang="ja" aria-hidden="true">花火</span>
   <svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><radialGradient id="moon"><stop offset="0" stop-color="#8f9cff" stop-opacity=".35"/><stop offset="1" stop-color="#8f9cff" stop-opacity="0"/></radialGradient></defs>
     <circle cx="1170" cy="175" r="150" fill="url(#moon)"/>
