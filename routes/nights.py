@@ -27,7 +27,7 @@ from pathlib import Path
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from db import execute, get_db, query
-from routes.participation import add_participant
+from routes.participation import add_participant, lock_night_and_session
 from routes.users import login_required
 
 bp = Blueprint("nights", __name__)
@@ -665,33 +665,36 @@ def new_session(night_id):
 @bp.route("/sessions/<int:session_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_session(session_id):
-    s = _get_session_or_404(session_id)
-    if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
-        abort(403)
-    if s["status"] != "planned":
-        flash(f"Only a planned session can be edited (this one is {s['status']}).", "error")
-        return _detail(s["night_id"])
+    is_post = request.method == "POST"
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        if is_post:
+            lock_night_and_session(cur, session_id)
+        s = _get_session_or_404(session_id)
+        if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
+            abort(403)
+        if s["status"] != "planned":
+            flash(f"Only a planned session can be edited (this one is {s['status']}).", "error")
+            return _detail(s["night_id"])
+        if s["night_status"] not in ("scheduled", "ongoing"):
+            flash(f"Sessions of a {s['night_status']} night can't be edited.", "error")
+            return _detail(s["night_id"])
 
-    night = _get_night_or_404(s["night_id"])
-    copies = _session_copies(s["night_id"])
-    errors, values = {}, _as_form(s)
-    if request.method == "POST":
-        values = request.form
-        d, errors = _read_session_form(request.form, night, copies, session_id)
-        if not errors:
-            conn = get_db()
-            with conn, conn.cursor() as cur:
+        night = _get_night_or_404(s["night_id"])
+        copies = _session_copies(s["night_id"])
+        errors, values = {}, _as_form(s)
+        if is_post:
+            values = request.form
+            d, errors = _read_session_form(request.form, night, copies, session_id)
+            if not errors:
                 cur.execute(
                     """UPDATE game_sessions
                        SET owned_game_id = %s, starts_at = %s, est_end_at = %s, capacity = %s
-                       WHERE session_id = %s AND status = 'planned'
-                       RETURNING session_id""",
+                       WHERE session_id = %s""",
                     (d["owned_game_id"], d["starts_at"], d["est_end_at"], d["capacity"], session_id),
                 )
-                updated = cur.fetchone() is not None
-            flash("The session is updated." if updated else "The session is no longer planned.",
-                  "success" if updated else "error")
-            return _detail(s["night_id"])
+                flash("The session is updated.", "success")
+                return _detail(s["night_id"])
     return render_template("nights/session_form.html", night=night, session=s, copies=copies,
                            values=values, errors=errors)
 
