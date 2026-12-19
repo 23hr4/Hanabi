@@ -78,9 +78,26 @@ function Fireworks(canvas, fade = 0.16) {
 /* ================= INTRO ================= */
 const ifx = Fireworks(intro.querySelector('canvas'), .12);
 let timers = [];
+/* The intro logo flies to where the big "Hanabi" sits on the home page, then the intro fades away. */
+function flyLogo() {
+  const h = intro.querySelector('.mark h1'), target = document.querySelector('.hero .wordmark');
+  if (!h || !target || !intro.classList.contains('show-logo') || reduce) return false;
+  const box = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+  const a = box(h), b = box(target), hr = h.getBoundingClientRect();
+  const k = parseFloat(getComputedStyle(target).fontSize) / parseFloat(getComputedStyle(h).fontSize);
+  h.style.transformOrigin = `${a.left - hr.left}px ${a.top - hr.top}px`;
+  h.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${k})`;
+  intro.classList.add('flying');
+  document.body.classList.add('logo-flying');
+  return true;
+}
 function endIntro() {
   timers.forEach(clearTimeout); timers = [];
   if (typeof tunnel !== 'undefined') tunnel.stop();
+  if (!intro.classList.contains('flying') && flyLogo()) {      // first the flight, then the fade
+    timers.push(setTimeout(() => { document.body.classList.remove('logo-flying'); endIntro(); }, 1150));
+    return;
+  }
   intro.classList.add('done');
   setTimeout(() => { ifx.stop(); ifx.clear(); }, 950);
   try { sessionStorage.setItem('hanabi-intro', '1'); } catch (e) {}
@@ -139,10 +156,10 @@ function Tunnel(canvas) {
       const t0 = performance.now(), dist = 2 + N * GAP; let fired = false;
       const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
       const step = now => {
-        // fly through the gates; from halfway the camera also rises, so the last gates sink away below us
-        const t = Math.min(1, (now - t0) / ms), fly = ease(Math.min(1, t / .8)), rise = ease(Math.max(0, (t - .5) / .5));
+        // fly through the gates; near the end the camera rises, so the last gates sink away below us
+        const t = Math.min(1, (now - t0) / ms), fly = ease(Math.min(1, t / .88)), rise = ease(Math.max(0, (t - .72) / .28));
         draw(fly * (dist - 9) + rise * 6, t, rise);
-        if (!fired && t >= .78) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
+        if (!fired && t >= .9) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
         if (t < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
@@ -159,7 +176,7 @@ const tunnel = Tunnel(tunnelCanvas);
 function playIntro() {
   intro.classList.remove('done', 'show-logo');
   if (reduce) { tunnelCanvas.remove(); intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
-  tunnel.play(3600, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
+  tunnel.play(4200, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
 }
 function fireworks() {
   ifx.clear(); ifx.start();
