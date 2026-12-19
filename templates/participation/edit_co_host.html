@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from 'participation/_duty_fields.html' import duty_fields %}
+{% block title %}Edit co-host duties{% endblock %}
+{% block content %}
+{% set night_url = url_for('nights.night_detail', night_id=co_host.night_id) %}
+<section class="s"><div class="wrap" style="max-width:760px">
+  <a class="sub" href="{{ night_url }}">← {{ co_host.title }}</a>
+  <div class="card pad gold-top" style="margin-top:10px">
+    <h2 class="page-title">Edit co-host duties</h2>
+    <p class="sub">{{ co_host.username }}</p>
+    <form method="post" class="form">
+      {{ duty_fields(co_host.provides_venue, co_host.brings_games, co_host.manages_sessions) }}
+      <div class="wide" style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn" type="submit">Save changes</button>
+        <a class="btn ghost" href="{{ night_url }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div></section>
+{% endblock %}
