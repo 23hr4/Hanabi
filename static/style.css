@@ -198,8 +198,6 @@ footer .logo { font-size: 26px; color: var(--text); }
 .flash { padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
 .flash.error { border-color: var(--vermilion); color: #ffb4a6; }
 .flash.success { border-color: var(--green); }
-nav.top .dev select { font-size: 12px; padding: 5px 8px; border-radius: var(--r-btn); border: 1px dashed var(--faint);
-  background: rgba(5,9,35,.6); color: var(--muted); }
 .hero .wordmark { font-family: var(--font-logo); font-weight: 400; font-size: clamp(90px, 13vw, 168px); line-height: .95; color: #fff; margin: 6px 0 4px;
   text-shadow: 0 0 30px rgba(255,220,140,.45), 0 0 80px rgba(120,140,255,.45); }
 

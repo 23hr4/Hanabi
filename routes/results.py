@@ -3,7 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from db import execute, get_db, query
 from routes.nights import mark_session_finalized   # Sudenaz's helper
-from routes.users import login_required            # Şevval's login
+from routes.users import login_required, load_query   # Şevval's login and query loader
 from psycopg2 import errors  
 
 bp = Blueprint("results", __name__)
@@ -11,30 +11,16 @@ REASONS = ("no_show", "cheating", "harassment", "rude_behavior", "other")
 STATUSES = ("open", "reviewing", "resolved", "dismissed")
 ACTIONS = ("none", "warning", "suspension", "removal")
 
+# the same SQL as the file, so the page and file always match
+Q01_LEADERBOARD = load_query("q01_leaderboard.sql")  
+
 
 # ---------- leaderboard (Q-01, FR-19) ----------
 
 @bp.route("/leaderboard")
 def leaderboard():
-    rows = query(
-        """SELECT RANK() OVER (ORDER BY SUM(r.points_awarded) DESC) AS rank,
-                  u.user_id, u.username,
-                  SUM(r.points_awarded)                 AS points,
-                  COUNT(*) FILTER (WHERE r.is_winner)   AS wins,
-                  COUNT(*)                              AS games_played
-           FROM session_results r
-           JOIN game_sessions gs ON gs.session_id = r.session_id AND gs.status = 'finalized'
-           JOIN users u          ON u.user_id = r.user_id
-           WHERE u.account_status = 'active'
-           GROUP BY u.user_id, u.username
-           ORDER BY points DESC, wins DESC, u.username
-           LIMIT 20"""
-    )
+    rows = query(Q01_LEADERBOARD)
     return render_template("results/leaderboard.html", rows=rows)
-
-
-
-#---
 
 
 # ---------- helpers ----

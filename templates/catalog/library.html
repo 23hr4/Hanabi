@@ -4,8 +4,15 @@
 <section class="s"><div class="wrap">
   <div class="sec-head">
     <div><span class="kicker">Hosting</span><h2>My game library</h2></div>
-    <a class="btn sm" href="{{ url_for('catalog.games') }}">Add a game from the catalog</a>
+    {% if not not_host %}<a class="btn sm" href="{{ url_for('catalog.games') }}">Add a game from the catalog</a>{% endif %}
   </div>
+  {% if not_host %}
+  <div class="card pad">
+    <p>Game libraries are for hosts: the games you own are the ones you can bring to a game night.</p>
+    <p class="sub">Turn on <b>hosting</b> in your profile to start your library.</p>
+    <a class="btn sm" href="{{ url_for('users.edit_profile') }}" style="margin-top:12px">Edit my profile</a>
+  </div>
+  {% else %}
   <p class="sub" style="margin-bottom:18px">{{ copies|length }} game{{ 's' if copies|length != 1 }} you can bring to game nights.
      Copies that were already played are hidden instead of deleted, so past sessions stay correct.</p>
 
@@ -41,6 +48,7 @@
   </div>
   {% else %}
   <div class="card pad"><p class="sub">Your library is empty. Open a game in the catalog and press "Add to my library".</p></div>
+  {% endif %}
   {% endif %}
 </div></section>
 {% endblock %}

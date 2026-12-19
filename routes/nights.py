@@ -17,6 +17,7 @@ Pages (Section 7):
     GET/POST  /nights/<id>/sessions/new    add a session (host or co-host who manages sessions)
     GET/POST  /sessions/<id>/edit          edit a planned session (same people)
     POST      /sessions/<id>/cancel        cancel a session (same people)
+    POST      /sessions/<id>/delete        delete a planned session nobody took a seat in (same people)
     POST      /sessions/<id>/start         planned -> in_progress (same people)
     GET       /history                     my game history (Q-05, FR-19)
 """
@@ -33,6 +34,7 @@ bp = Blueprint("nights", __name__)
 
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
 Q03 = (SQL_DIR / "q03_open_nights.sql").read_text(encoding="utf-8")
+Q04 = (SQL_DIR / "q04_eligible_nights.sql").read_text(encoding="utf-8")
 Q05 = (SQL_DIR / "q05_game_history.sql").read_text(encoding="utf-8")
 
 GENDERS = ("female", "male")
@@ -345,7 +347,7 @@ def _read_session_form(form, night, copies, session_id=None):
 
 @bp.route("/nights")
 def list_nights():
-    """GET /nights?city=Kadıköy&date_from=2026-12-10&date_to=&game_id=3  (Q-03)"""
+    """List open nights (Q-03), optionally limited to eligible nights (Q-04)."""
     args = request.args
     errors = {}
     params = {"city": args.get("city", "").strip() or None, "date_from": None, "date_to": None, "game_id": None}
@@ -360,6 +362,10 @@ def list_nights():
 
     _expire_old_nights()
     nights = query(Q03, params)
+    if g.user and args.get("joinable") == "1":
+        eligible_nights = query(Q04, {"user_id": g.user["user_id"]})
+        eligible_ids = {night["night_id"] for night in eligible_nights}
+        nights = [night for night in nights if night["night_id"] in eligible_ids]
 
     # games played at upcoming nights, for the filter dropdown
     games = query(
@@ -403,6 +409,7 @@ def night_detail(night_id):
         """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
                   g.game_id, g.name AS game_name, u.username AS brought_by,
                   COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved,
+                  COUNT(ss.user_id) AS seat_rows,
                   COUNT(*) FILTER (WHERE ss.user_id = %s AND ss.status = 'reserved') > 0 AS viewer_reserved
            FROM game_sessions s
            JOIN owned_games og ON og.owned_game_id = s.owned_game_id
@@ -717,6 +724,40 @@ def cancel_session(session_id):
         flash("The session is cancelled.", "success")
     else:
         flash(f"Only a planned or running session can be cancelled (this one is {s['status']}).", "error")
+    return _detail(s["night_id"])
+
+
+@bp.route("/sessions/<int:session_id>/delete", methods=["POST"])
+@login_required
+def delete_session(session_id):
+    """The one real DELETE for sessions: only a planned session that nobody ever
+    took a seat in (not even a cancelled seat), e.g. one added by mistake.
+    Anything with seats, scores or history is cancelled instead, so nothing is lost.
+    session_seats has ON DELETE CASCADE, but the NOT EXISTS means it never removes a row."""
+    s = _get_session_or_404(session_id)
+    if not _can_manage_sessions(s["night_id"], g.user["user_id"]):
+        abort(403)
+    if s["night_status"] not in ("scheduled", "ongoing"):
+        flash(f"Sessions of a {s['night_status']} night can't be deleted.", "error")
+        return _detail(s["night_id"])
+
+    conn = get_db()
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            """DELETE FROM game_sessions gs
+               WHERE gs.session_id = %s
+                 AND gs.status = 'planned'
+                 AND NOT EXISTS (SELECT 1 FROM session_seats ss
+                                 WHERE ss.session_id = gs.session_id)
+               RETURNING gs.session_id""",
+            (session_id,),
+        )
+        deleted = cur.fetchone() is not None
+
+    if deleted:
+        flash("The session is deleted.", "success")
+    else:
+        flash("Only a planned session with no seat reservations can be deleted. Cancel it instead.", "error")
     return _detail(s["night_id"])
 
 

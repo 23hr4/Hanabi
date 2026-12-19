@@ -4,12 +4,15 @@
 -- someone else's library by changing an id in the URL.
 
 -- C: add a catalog game to my library (FR-06).
+-- First check: is this game already in my library?  (the route shows a message if it is active)
+SELECT is_active FROM owned_games WHERE owner_id = %s AND game_id = %s;
 -- If I owned it before and removed it (is_active = FALSE), the old row is re-activated
--- instead of failing on UNIQUE (owner_id, game_id).
+-- instead of failing on UNIQUE (owner_id, game_id). An active copy is never overwritten.
 INSERT INTO owned_games (owner_id, game_id, condition, notes)
 VALUES (%s, %s, %s, %s)
 ON CONFLICT (owner_id, game_id)
 DO UPDATE SET is_active = TRUE, condition = EXCLUDED.condition, notes = EXCLUDED.notes
+WHERE NOT owned_games.is_active
 RETURNING owned_game_id;
 
 -- R: my library (active copies), with game details.
