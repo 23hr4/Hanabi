@@ -686,6 +686,21 @@ def edit_session(session_id):
         if is_post:
             values = request.form
             d, errors = _read_session_form(request.form, night, copies, session_id)
+            if not errors and (d["starts_at"], d["est_end_at"]) != (s["starts_at"], s["est_end_at"]):
+                cur.execute(
+                    """SELECT 1
+                       FROM session_seats current_seat
+                       JOIN session_seats other_seat ON other_seat.user_id = current_seat.user_id
+                       JOIN game_sessions other ON other.session_id = other_seat.session_id
+                       WHERE current_seat.session_id = %s AND current_seat.status = 'reserved'
+                         AND other.night_id = %s AND other.session_id <> current_seat.session_id
+                         AND other.status <> 'cancelled' AND other_seat.status = 'reserved'
+                         AND other.starts_at < %s AND %s < other.est_end_at
+                       LIMIT 1""",
+                    (session_id, s["night_id"], d["est_end_at"], d["starts_at"]),
+                )
+                if cur.fetchone():
+                    errors["starts_at"] = "A player with a reserved seat has another session at that time."
             if not errors:
                 cur.execute(
                     """UPDATE game_sessions
