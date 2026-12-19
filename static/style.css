@@ -370,8 +370,10 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 #intro canvas.tunnel.gone { opacity: 0; }
 
 /* log in / register: torii path climbing a mountain to a shrine (static/img/torii_mountain.svg) */
-.mountain { position: absolute; top: 64px; left: 0; width: min(38vw, 560px); height: auto; pointer-events: none; opacity: .95;
-  transform: scaleX(-1);   /* mirrored: the mountain stands on the left, the path climbs towards the form */
-  -webkit-mask: linear-gradient(90deg, transparent, #000 40%), linear-gradient(transparent 55%, #000);
-  -webkit-mask-composite: source-out; mask: linear-gradient(90deg, transparent, #000 40%) exclude, linear-gradient(transparent 55%, #000); }
+.mountain { position: absolute; top: 64px; left: 0; width: min(52vw, 720px); height: auto; pointer-events: none;
+  transform: scaleX(-1);   /* mirrored: moon on the left, the path climbs towards the form */
+  -webkit-mask: linear-gradient(270deg, #000 70%, transparent); mask: linear-gradient(270deg, #000 70%, transparent); }
+/* on these two pages the form moves to the right so the mountain has room */
+body[data-ep="users.login"] main, body[data-ep="users.register"] main { min-height: 680px; }
+@media (min-width: 861px) { body[data-ep="users.login"] .auth, body[data-ep="users.register"] .auth { margin: 0 0 0 auto; } }
 @media (max-width: 860px) { .mountain { display: none; } }
