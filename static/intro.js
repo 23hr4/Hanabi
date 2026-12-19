@@ -153,10 +153,10 @@ function Tunnel(canvas) {
 
   return {
     play(ms, done) {
-      // Constant speed through the gates (only a soft start). When the camera reaches the
-      // second-to-last gate it starts to rise, glides over the last gate and up into the sky.
+      // Starts at a calm speed and keeps accelerating (about twice as fast at the end). When the camera
+      // reaches the second-to-last gate it starts to rise, glides over the last gate and up into the sky.
       const t0 = performance.now(), zp = 2 + (N - 2) * GAP, zs = zp - .5, D = zp + 6;
-      const a = .12, travel = u => u < a ? u * u / (2 * a) / (1 - a / 2) : (u - a / 2) / (1 - a / 2);
+      const travel = u => .76 * u + .24 * u * u * u;   // speed .76 at the start, 1.48 at the end
       const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
       let fired = false;
       const step = now => {
@@ -180,7 +180,7 @@ const tunnel = Tunnel(tunnelCanvas);
 function playIntro() {
   intro.classList.remove('done', 'show-logo');
   if (reduce) { tunnelCanvas.remove(); intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
-  tunnel.play(4200, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
+  tunnel.play(3000, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
 }
 function fireworks() {
   ifx.clear(); ifx.start();
