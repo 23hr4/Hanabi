@@ -3,8 +3,13 @@
 {% block content %}
 <section class="s"><div class="wrap">
   <div class="card pad gold-top auth">
-    <span class="kicker">Night {{ night.night_id }}</span>
-    <h2 class="page-title">Report a player</h2>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <span class="kicker">Night {{ night.night_id }}</span>
+        <h2 class="page-title">Report a player</h2>
+      </div>
+      <a class="btn sm ghost" href="{{ url_for('nights.night_detail', night_id=night.night_id) }}">Back to the night</a>
+    </div>
     <p class="sub">Only admins can see reports.</p>
 
     {% if others %}

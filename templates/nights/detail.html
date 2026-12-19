@@ -54,6 +54,8 @@
             {% if can_manage and night.status == 'ongoing' and s.status in ('planned', 'in_progress') and s.starts_at <= now %}
             <a class="btn ghost sm" style="margin-top:8px" href="{{ url_for('participation.check_in', session_id=s.session_id) }}">Check-in</a>
             {% endif %}
+            {% if can_manage and s.status != 'cancelled' %}
+            <a class="btn ghost sm" style="margin-top:8px" href="{{ url_for('results.scores', session_id=s.session_id) }}">{{ 'Results' if s.status == 'finalized' else 'Enter scores' }}</a>            {% endif %}
           </div>
           {{ status_chip(s.status) }}
         </div>
@@ -96,6 +98,13 @@
           <form method="post" action="{{ url_for('nights.complete_night', night_id=night.night_id) }}"
                 onsubmit="return confirm('Complete the night? Sessions nobody checked in to will be cancelled.')"><button class="btn">Complete night</button></form>
         {% endif %}
+      </div>
+      {% endif %}
+
+      {% if g.user and night.status in ('ongoing', 'completed') %}
+      <div style="margin-top:16px">
+        <a class="btn ghost sm" style="border-color:var(--red); color:var(--red);"
+           href="{{ url_for('results.report_player', night_id=night.night_id) }}">Report a player</a>
       </div>
       {% endif %}
     </div>
