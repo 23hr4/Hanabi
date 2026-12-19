@@ -89,7 +89,7 @@ function endIntro() {
    The camera flies through a row of red gates, then the sky opens and the fireworks start. */
 function Tunnel(canvas) {
   const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, raf = 0;
+  let W = 0, H = 0, raf = 0, lift = 0, camH = 1.25;   // lift = looking up (horizon drops), camH = eye height (rises)
   const fit = () => { const r = canvas.getBoundingClientRect(); W = r.width; H = r.height;
     canvas.width = W * devicePixelRatio; canvas.height = H * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
   fit(); addEventListener('resize', fit);
@@ -99,8 +99,8 @@ function Tunnel(canvas) {
 
   function gate(z, camZ, sway) {
     const dz = z - camZ; if (dz < .25) return;
-    const F = H * .95, s = F / dz, cx = W / 2 + sway * s, hy = H * .56;
-    const X = x => cx + x * s, Y = y => hy + (CAM_H - y) * s;
+    const F = H * .95, s = F / dz, cx = W / 2 + sway * s, hy = H * .56 + lift;
+    const X = x => cx + x * s, Y = y => hy + (camH - y) * s;
     const fog = Math.min(1, dz / (N * GAP * .75)), red = mix(RED, SKY, fog), blk = mix(BLACK, SKY, fog);
     ctx.fillStyle = red;
     for (const side of [-1, 1]) {                              // pillars (hashira)
@@ -117,27 +117,33 @@ function Tunnel(canvas) {
     ctx.lineTo(X(2.0), Y(3.42)); ctx.quadraticCurveTo(X(0), Y(3.12), X(-2.0), Y(3.42)); ctx.closePath(); ctx.fill();
   }
 
-  function draw(camZ, t) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);             // night sky
+  const STARS = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 1.2 + .3]);
+  function draw(camZ, t, rise) {
+    lift = rise * H * .95; camH = CAM_H + rise * 7;   // tilt up and climb: near gates fall away fast, the horizon sinks
+    const g = ctx.createLinearGradient(0, -lift * .4, 0, H + lift);   // night sky, the glow sinks as we rise
     g.addColorStop(0, '#060a26'); g.addColorStop(.56, '#142067'); g.addColorStop(1, '#070c2e');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const hy = H * .56;                                         // stone path to the horizon
+    ctx.fillStyle = '#f3eee0';                                   // stars fade in up in the sky
+    for (const [sx, sy, sr] of STARS) { ctx.globalAlpha = rise * .8 * sr / 1.5; ctx.fillRect(sx * W, sy * H * .8 - (1 - rise) * 40, sr, sr); }
+    ctx.globalAlpha = 1;
+    const hy = H * .56 + lift;                                  // stone path to the horizon
     ctx.fillStyle = '#0b113a'; ctx.beginPath(); ctx.moveTo(W * .5 - 6, hy); ctx.lineTo(W * .5 + 6, hy); ctx.lineTo(W * .9, H); ctx.lineTo(W * .1, H); ctx.fill();
     ctx.strokeStyle = 'rgba(170,177,216,.08)'; ctx.lineWidth = 1;   // paving lines moving towards us
-    for (let i = 0; i < 14; i++) { const zz = ((i * 1.1 - camZ) % 15.4 + 15.4) % 15.4 + .4, y = hy + CAM_H * H * .95 / zz;
+    for (let i = 0; i < 14; i++) { const zz = ((i * 1.1 - camZ) % 15.4 + 15.4) % 15.4 + .4, y = hy + camH * H * .95 / zz;
       if (y < H) { const half = (W * .4) * (y - hy) / (H - hy); ctx.beginPath(); ctx.moveTo(W / 2 - half, y); ctx.lineTo(W / 2 + half, y); ctx.stroke(); } }
     for (let i = N - 1; i >= 0; i--) gate(2 + i * GAP, camZ, Math.sin((2 + i * GAP) * .18) * .25);   // far to near
-    const end = Math.max(0, (t - .82) / .18);                   // flash as we leave the tunnel
-    if (end > 0) { ctx.fillStyle = `rgba(255,236,200,${end * .9})`; ctx.fillRect(0, 0, W, H); }
   }
 
   return {
     play(ms, done) {
-      const t0 = performance.now(), dist = 2 + N * GAP;
+      const t0 = performance.now(), dist = 2 + N * GAP; let fired = false;
+      const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
       const step = now => {
-        const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;   // ease in-out
-        draw(e * dist, t);
-        if (t < 1) raf = requestAnimationFrame(step); else done();
+        // fly through the gates; from halfway the camera also rises, so the last gates sink away below us
+        const t = Math.min(1, (now - t0) / ms), fly = ease(Math.min(1, t / .8)), rise = ease(Math.max(0, (t - .5) / .5));
+        draw(fly * (dist - 9) + rise * 6, t, rise);
+        if (!fired && t >= .78) { fired = true; done(); }   // fireworks start as soon as we are up in the sky
+        if (t < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
     },
@@ -153,7 +159,7 @@ const tunnel = Tunnel(tunnelCanvas);
 function playIntro() {
   intro.classList.remove('done', 'show-logo');
   if (reduce) { tunnelCanvas.remove(); intro.classList.add('show-logo'); timers.push(setTimeout(endIntro, 1400)); return; }
-  tunnel.play(3000, () => { tunnelCanvas.classList.add('gone'); fireworks(); });
+  tunnel.play(3600, fireworks);   // the last tunnel frame (open starry sky) stays as the backdrop for the fireworks
 }
 function fireworks() {
   ifx.clear(); ifx.start();
