@@ -41,6 +41,10 @@
               {% endif %}
               {% if s.status == 'planned' %}
               <a class="btn ghost sm" href="{{ url_for('nights.edit_session', session_id=s.session_id) }}">Edit</a>
+              {% if s.seat_rows == 0 %}
+              <form method="post" action="{{ url_for('nights.delete_session', session_id=s.session_id) }}"
+                    onsubmit="return confirm('Delete this session permanently? It has no seat reservations.')"><button class="btn ghost sm">Delete</button></form>
+              {% endif %}
               {% endif %}
               <form method="post" action="{{ url_for('nights.cancel_session', session_id=s.session_id) }}"
                     onsubmit="return confirm('Cancel this session? Its reserved seats are cancelled too.')"><button class="btn ghost sm">Cancel</button></form>
