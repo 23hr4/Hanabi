@@ -49,6 +49,10 @@
 </div>
 {% endif %}
 
+{% if request.endpoint in ('users.login', 'users.register') %}
+<img class="mountain" src="{{ url_for('static', filename='img/torii_mountain.svg') }}" alt="" aria-hidden="true">
+{% endif %}
+
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}<div class="wrap flashes">{% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}

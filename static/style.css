@@ -364,3 +364,14 @@ td.empty::before { display: inline-block; vertical-align: middle; margin-right: 
 .burst b { position: absolute; left: 50%; top: 0; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-head); font-size: 20px;
   color: var(--gold); text-shadow: 0 0 14px rgba(242,193,78,.8); animation: cheer 1.4s ease-out forwards; }
 @keyframes cheer { from { opacity: 0; transform: translate(-50%, 10px); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -46px); } }
+
+/* intro: torii tunnel canvas sits under the fireworks canvas and fades out when the sky opens */
+#intro canvas.tunnel { z-index: 0; transition: opacity .7s ease; }
+#intro canvas.tunnel.gone { opacity: 0; }
+
+/* log in / register: torii path climbing a mountain to a shrine (static/img/torii_mountain.svg) */
+.mountain { position: absolute; top: 64px; left: 0; width: min(38vw, 560px); height: auto; pointer-events: none; opacity: .95;
+  transform: scaleX(-1);   /* mirrored: the mountain stands on the left, the path climbs towards the form */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 40%), linear-gradient(transparent 55%, #000);
+  -webkit-mask-composite: source-out; mask: linear-gradient(90deg, transparent, #000 40%) exclude, linear-gradient(transparent 55%, #000); }
+@media (max-width: 860px) { .mountain { display: none; } }
