@@ -25,16 +25,6 @@
   <a class="l {{ 'on' if ep == 'users.login' }}" href="{{ url_for('users.login') }}">Log in</a>
   <a class="btn sm" href="{{ url_for('users.register') }}">Register</a>
   {% endif %}
-
-  {# ponytail: quick user switcher for testing, debug mode only; real login is /login #}
-  {% if dev_users %}
-  <form class="dev" method="post" action="{{ url_for('dev_login_as') }}">
-    <select name="user_id" onchange="this.form.submit()" title="Temporary: act as this user">
-      <option value="">Not logged in</option>
-      {% for u in dev_users %}<option value="{{ u.user_id }}" {{ 'selected' if g.user and g.user.user_id == u.user_id }}>{{ u.username }}{{ ' (admin)' if u.role == 'admin' }}</option>{% endfor %}
-    </select>
-  </form>
-  {% endif %}
 </div></nav>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
