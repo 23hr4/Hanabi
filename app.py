@@ -1,7 +1,7 @@
 """Hanabi – Flask application entry point. Start with:  flask run"""
 import os
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, render_template, session, flash
 
 from db import close_db, query
 from routes.catalog import bp as catalog_bp
@@ -38,9 +38,16 @@ def table_exists(name):
 
 @app.before_request
 def load_current_user():
-    """g.user = the logged-in user (dict) or None. Every page can use it."""
+    """g.user = the logged-in user (dict) or None. Every page can use it.
+    A user suspended/removed while logged in is logged out on their next request."""
     g.user = None
     uid = session.get("user_id")
     if uid and table_exists("users"):
-        g.user = query("SELECT user_id, username, full_name, role FROM users WHERE user_id = %s", (uid,), one=True)
-
+        user = query("SELECT user_id, username, full_name, role, account_status "
+                     "FROM users WHERE user_id = %s", (uid,), one=True)
+        if user is None or user["account_status"] != "active":
+            session.clear()
+            if user is not None:
+                flash("Your account has been suspended. Please contact an admin.", "error")
+            return
+        g.user = user
