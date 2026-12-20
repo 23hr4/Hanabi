@@ -21,11 +21,14 @@ for bp in (main_bp, catalog_bp, users_bp, nights_bp, participation_bp, results_b
 ERRORS = {
     403: ("Not allowed", "You don't have permission to do this. Log in with the right account and try again."),
     404: ("Page not found", "This page or record doesn't exist. It may have been removed, or the link is wrong."),
+    500: ("Something went wrong", "The server could not finish this request. Nothing was half-saved: try again, "
+                                  "and if it keeps happening, tell the team what you were doing."),
 }
 
 
 @app.errorhandler(403)
 @app.errorhandler(404)
+@app.errorhandler(500)
 def error_page(e):
     """Hanabi-styled pages for abort(403) / abort(404) and unknown URLs."""
     title, text = ERRORS[e.code]
