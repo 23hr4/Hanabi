@@ -14,9 +14,9 @@
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn ghost sm" href="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" aria-label="Edit duties for {{ member.username }}">Edit duties</a>
+      <a class="btn hn-secondary sm" href="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" aria-label="Edit duties for {{ member.username }}">Edit duties</a>
       <form method="post" action="{{ url_for('participation.remove_co_host', night_id=night.night_id, user_id=member.user_id) }}">
-        <button class="btn ghost sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
+        <button class="btn hn-danger sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
       </form>
     </div>
   </div>
@@ -29,15 +29,18 @@
   <form method="post" action="{{ url_for('participation.promote_co_host', night_id=night.night_id) }}" style="margin-top:14px">
     <div class="field">
       <label for="co-host-user">Participant</label>
-      <select id="co-host-user" name="user_id" required>
-        <option value="">Choose a participant</option>
-        {% for member in candidates %}
-        <option value="{{ member.user_id }}">{{ member.username }}</option>
-        {% endfor %}
-      </select>
+      <div class="hn-select">
+        <select id="co-host-user" name="user_id" required>
+          <option value="">Choose a participant</option>
+          {% for member in candidates %}
+          <option value="{{ member.user_id }}">{{ member.username }}</option>
+          {% endfor %}
+        </select>
+        <span class="hn-select-mark" aria-hidden="true"></span>
+      </div>
     </div>
     {{ duty_fields(manages_sessions=true) }}
-    <button class="btn sm" type="submit">Add co-host</button>
+    <button class="btn hn-primary sm" type="submit">Add co-host</button>
   </form>
   {% endif %}
 </section>

@@ -54,22 +54,23 @@
   </form>
 
   <p class="sub" style="margin-bottom:18px">{{ nights|length }} night{{ 's' if nights|length != 1 }} found</p>
-  <div class="nights">
+  {# Hanabi cards: each night gets a suit (firework, date colour, icon) and a firework layout from its id #}
+  {% set suits = [('red', 'dragonfly'), ('yellow', 'sakura'), ('green', 'fan'), ('blue', 'star'), ('white', 'cloud')] %}
+  <div class="night-deck">
     {% for n in nights %}
-    <a class="card night" href="{{ url_for('nights.night_detail', night_id=n.night_id) }}">
-      <div class="top">
-        <div class="date"><small>{{ n.starts_at.strftime('%b')|upper }}</small><b>{{ n.starts_at.day }}</b></div>
-        <div>
-          <h3>{{ n.title }}</h3>
-          <div class="host">by {{ n.host_username }} · {{ n.venue_name }}</div>
-        </div>
-      </div>
-      <div class="seats"><span>{{ n.joined }} / {{ n.capacity }} joined</span><span>{{ n.open_seats }} open</span></div>
-      <div class="bar"><i style="width:{{ (100 * n.joined / n.capacity)|round|int }}%"></i></div>
-      <div class="foot">
-        <span class="sub">{{ n.starts_at.strftime('%a %H:%M') }} – {{ n.ends_at.strftime('%H:%M') }}</span>
-        <span class="chip">{{ n.city }}</span>
-      </div>
+    {% set suit, icon = suits[n.night_id % 5] %}
+    <a class="night-card lay-{{ (n.night_id // 5) % 3 }}" data-suit="{{ suit }}" href="{{ url_for('nights.night_detail', night_id=n.night_id) }}">
+      <time class="date-stamp" datetime="{{ n.starts_at.strftime('%Y-%m-%d') }}"><b>{{ n.starts_at.day }}</b><span><img src="{{ url_for('static', filename='img/icon_' ~ icon ~ '.svg') }}" alt="">{{ n.starts_at.strftime('%b') }}</span></time>
+      <span class="card-body">
+        <strong class="card-name">{{ n.title }}</strong>
+        <span class="card-meta">{{ n.starts_at.strftime('%a %H:%M') }} · {{ n.city }}</span>
+        <span class="card-extra"><span class="card-extra-inner">
+          <span><strong>Venue</strong>{{ n.venue_name }}</span>
+          <span><strong>Host</strong>{{ n.host_username }}</span>
+          <span><strong>Players</strong>{{ n.joined }} of {{ n.capacity }} · <strong>Ends</strong>{{ n.ends_at.strftime('%H:%M') }}</span>
+        </span></span>
+        <span class="card-foot"><span>{{ n.open_seats }} place{{ 's' if n.open_seats != 1 }} left</span><span class="ink-link"><span>View night</span> ↗</span></span>
+      </span>
     </a>
     {% else %}
     <p class="sub">No nights match these filters.</p>

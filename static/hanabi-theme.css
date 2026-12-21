@@ -1,0 +1,185 @@
+/* Hanabi theme controls, site-wide: brush buttons, firework checkboxes and searchable firework dropdowns.
+   Loaded after style.css from base.html; hanabi-theme.js upgrades every single-choice <select>. */
+:root {
+  /* small versions of the homepage fireworks, sized for 16-26px controls */
+  --hn-mini-chrysanthemum:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cg%20stroke%3D%22%23fff%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%2250%22%20y1%3D%2230%22%20x2%3D%2250%22%20y2%3D%228%22%2F%3E%3Cline%20x1%3D%2264.1%22%20y1%3D%2235.9%22%20x2%3D%2279.7%22%20y2%3D%2220.3%22%2F%3E%3Cline%20x1%3D%2270%22%20y1%3D%2250%22%20x2%3D%2292%22%20y2%3D%2250%22%2F%3E%3Cline%20x1%3D%2264.1%22%20y1%3D%2264.1%22%20x2%3D%2279.7%22%20y2%3D%2279.7%22%2F%3E%3Cline%20x1%3D%2250%22%20y1%3D%2270%22%20x2%3D%2250%22%20y2%3D%2292%22%2F%3E%3Cline%20x1%3D%2235.9%22%20y1%3D%2264.1%22%20x2%3D%2220.3%22%20y2%3D%2279.7%22%2F%3E%3Cline%20x1%3D%2230%22%20y1%3D%2250%22%20x2%3D%228%22%20y2%3D%2250%22%2F%3E%3Cline%20x1%3D%2235.9%22%20y1%3D%2235.9%22%20x2%3D%2220.3%22%20y2%3D%2220.3%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2266.8%22%20cy%3D%229.3%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2290.7%22%20cy%3D%2233.2%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2290.7%22%20cy%3D%2266.8%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2266.8%22%20cy%3D%2290.7%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2233.2%22%20cy%3D%2290.7%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%229.3%22%20cy%3D%2266.8%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%229.3%22%20cy%3D%2233.2%22%20r%3D%224.5%22%2F%3E%3Ccircle%20cx%3D%2233.2%22%20cy%3D%229.3%22%20r%3D%224.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E");
+  --hn-mini-peony:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2250%2C32%2042.6%2C17.8%2050%2C2%2057.4%2C17.8%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2262.7%2C37.3%2067.5%2C22%2083.9%2C16.1%2078%2C32.5%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2268%2C50%2082.2%2C42.6%2098%2C50%2082.2%2C57.4%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2262.7%2C62.7%2078%2C67.5%2083.9%2C83.9%2067.5%2C78%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2250%2C68%2057.4%2C82.2%2050%2C98%2042.6%2C82.2%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2237.3%2C62.7%2032.5%2C78%2016.1%2C83.9%2022%2C67.5%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2232%2C50%2017.8%2C57.4%202%2C50%2017.8%2C42.6%22%2F%3E%3Cpolygon%20fill%3D%22%23fff%22%20points%3D%2237.3%2C37.3%2022%2C32.5%2016.1%2C16.1%2032.5%2C22%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E");
+  --hn-mini-ring:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cg%20stroke%3D%22%23fff%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%2250%22%20y1%3D%2218%22%20x2%3D%2250%22%20y2%3D%225%22%2F%3E%3Cline%20x1%3D%2268.8%22%20y1%3D%2224.1%22%20x2%3D%2276.5%22%20y2%3D%2213.6%22%2F%3E%3Cline%20x1%3D%2280.4%22%20y1%3D%2240.1%22%20x2%3D%2292.8%22%20y2%3D%2236.1%22%2F%3E%3Cline%20x1%3D%2280.4%22%20y1%3D%2259.9%22%20x2%3D%2292.8%22%20y2%3D%2263.9%22%2F%3E%3Cline%20x1%3D%2268.8%22%20y1%3D%2275.9%22%20x2%3D%2276.5%22%20y2%3D%2286.4%22%2F%3E%3Cline%20x1%3D%2250%22%20y1%3D%2282%22%20x2%3D%2250%22%20y2%3D%2295%22%2F%3E%3Cline%20x1%3D%2231.2%22%20y1%3D%2275.9%22%20x2%3D%2223.5%22%20y2%3D%2286.4%22%2F%3E%3Cline%20x1%3D%2219.6%22%20y1%3D%2259.9%22%20x2%3D%227.2%22%20y2%3D%2263.9%22%2F%3E%3Cline%20x1%3D%2219.6%22%20y1%3D%2240.1%22%20x2%3D%227.2%22%20y2%3D%2236.1%22%2F%3E%3Cline%20x1%3D%2231.2%22%20y1%3D%2224.1%22%20x2%3D%2223.5%22%20y2%3D%2213.6%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%228%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E");
+}
+[data-suit="red"]    { --hn-suit: #ff8893; --hn-mark: var(--hn-mini-peony); }
+[data-suit="yellow"] { --hn-suit: #ffe072; --hn-mark: var(--hn-mini-ring); }
+[data-suit="green"]  { --hn-suit: #9be8a8; --hn-mark: var(--hn-mini-peony); }
+[data-suit="blue"]   { --hn-suit: #8ed7ff; --hn-mark: var(--hn-mini-chrysanthemum); }
+[data-suit="white"]  { --hn-suit: #fff3e5; --hn-mark: var(--hn-mini-chrysanthemum); }
+
+/* Primary (.btn): a solid brush stroke in deep crimson, which sits better on the navy pages than the orange */
+:root { --hn-primary: #a63049; --hn-primary-hover: #b93d5b; --hn-on-primary: #fff6e7; }
+.btn { position: relative; isolation: isolate; border-radius: 0; }
+.btn:not(.ghost, .hn-secondary, .hn-danger) { background: transparent; color: var(--hn-on-primary); }
+.btn:not(.ghost, .hn-secondary, .hn-danger)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hn-primary); clip-path: polygon(2% 5%, 98% 1%, 100% 14%, 98% 28%, 100% 38%, 99% 91%, 94% 97%, 4% 100%, 1% 93%, 2% 72%, 0 63%, 1% 50%, 0 37%); transition: background .2s; }
+.btn:not(.ghost, .hn-secondary, .hn-danger):hover { box-shadow: none; }
+.btn:not(.ghost, .hn-secondary, .hn-danger):hover::before { background: var(--hn-primary-hover); }
+
+/* Secondary (.btn.ghost): the same brush stroke as an outline in the text colour, with a gold ring firework.
+   The outline is a stretched SVG with a fixed 2px stroke, so it keeps its shape on the see-through cards. */
+.btn:is(.ghost, .hn-secondary) { background: transparent; border: 0; box-shadow: none; }
+.btn:is(.ghost, .hn-secondary)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: currentColor; opacity: .7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpolygon%20points%3D%222.96%2C5.9%2097.04%2C1.98%2099%2C14.72%2097.04%2C28.44%2099%2C38.24%2098.02%2C90.18%2093.12%2C96.06%204.92%2C99%201.98%2C92.14%202.96%2C71.56%201%2C62.74%201.98%2C50%201%2C37.26%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpolygon%20points%3D%222.96%2C5.9%2097.04%2C1.98%2099%2C14.72%2097.04%2C28.44%2099%2C38.24%2098.02%2C90.18%2093.12%2C96.06%204.92%2C99%201.98%2C92.14%202.96%2C71.56%201%2C62.74%201.98%2C50%201%2C37.26%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat; transition: background .23s, opacity .23s; }
+.btn:is(.ghost, .hn-secondary)::before { content: ""; width: 15px; height: 15px; flex-shrink: 0; background: var(--gold); mask: var(--hn-mini-ring) center / contain no-repeat; opacity: .7; transition: opacity .23s, transform .23s ease-out; }
+.btn:is(.ghost, .hn-secondary):hover { box-shadow: none; }
+.btn:is(.ghost, .hn-secondary):hover::after { background: var(--gold); opacity: 1; }
+.btn:is(.ghost, .hn-secondary):hover::before { opacity: 1; transform: rotate(36deg) scale(1.1); }
+nav.top .logout .btn.ghost::before { display: none; }
+
+.btn.hn-danger { color: #ffb3a9; border: 1px solid #b67672; border-radius: 4px; background: #331e2b; }
+.btn.hn-danger:hover { background: #512c34; box-shadow: none; }
+
+/* Text links (back links): a brush underline sweeps in on hover */
+:is(.hn-text, a.sub) { display: inline-block; position: relative; }
+.hn-text { color: var(--text); }
+:is(.hn-text, a.sub)::after { content: ""; position: absolute; inset: auto 0 -2px; height: 4px; background: var(--gold);
+  clip-path: polygon(0 70%, 22% 22%, 47% 12%, 70% 28%, 100% 51%, 94% 67%, 53% 72%, 18% 87%); transform: scaleX(0); transform-origin: left; transition: transform .23s ease-out; }
+:is(.hn-text, a.sub):is(:hover, :focus-visible)::after { transform: scaleX(1); }
+
+/* Plain checkboxes in forms become a framed, unlit firework that lights up when checked */
+.field label.check:not(.hn-choice) > input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 26px; width: 26px; height: 26px; margin: 0;
+  border: 1px solid #6f6a99; border-radius: 7px; background: none; cursor: pointer; transition: border-color .23s; }
+.field label.check:not(.hn-choice) > input[type="checkbox"]::before { content: ""; position: absolute; inset: 3px; background: #8f95ba; opacity: .5;
+  mask: var(--hn-mark, var(--hn-mini-chrysanthemum)) center / contain no-repeat; transition: opacity .23s, background-color .23s, transform .23s ease-out; }
+.field label.check:not(.hn-choice):hover > input[type="checkbox"]::before { opacity: .85; background: var(--hn-suit, #8ed7ff); transform: rotate(18deg) scale(1.06); }
+.field label.check:not(.hn-choice) > input[type="checkbox"]:checked { border-color: var(--hn-suit, #8ed7ff); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hn-suit, #8ed7ff) 65%, transparent)); }
+.field label.check:not(.hn-choice) > input[type="checkbox"]:checked::before { opacity: 1; background: var(--hn-suit, #8ed7ff); animation: hn-bloom .34s ease-out both; }
+.field.bad label.check > input[type="checkbox"] { border-color: var(--vermilion); }
+.field label.check:not(.hn-choice) > input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* Choices: an unlit firework that lights up in its suit colour when selected */
+.hn-choice { position: relative; cursor: pointer; }
+.hn-choice input { position: absolute; width: 26px; height: 26px; margin: 0; opacity: 0; }
+.hn-choice-mark { position: relative; flex: 0 0 26px; height: 26px; border: 1px solid transparent; border-radius: 50%; pointer-events: none; transition: border-color .23s; }
+.hn-choice input[type="checkbox"] + .hn-choice-mark { border-color: #6f6a99; border-radius: 7px; }
+.hn-choice-mark::before, .hn-choice-mark::after { content: ""; position: absolute; inset: 0; background: var(--hn-suit, #8ed7ff); mask: var(--hn-mark, var(--hn-mini-chrysanthemum)) center / contain no-repeat; pointer-events: none; }
+.hn-choice input[type="checkbox"] + .hn-choice-mark::before, .hn-choice input[type="checkbox"] + .hn-choice-mark::after { inset: 3px; }
+.hn-choice-mark::before { opacity: .5; background: #8f95ba; transition: opacity .23s, background-color .23s, transform .23s ease-out; }
+.hn-choice-mark::after { opacity: 0; }
+.hn-choice:hover .hn-choice-mark::before { opacity: .85; background: var(--hn-suit, #8ed7ff); transform: rotate(18deg) scale(1.06); }
+.hn-choice input:checked + .hn-choice-mark { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hn-suit, #8ed7ff) 65%, transparent)); }
+.hn-choice input[type="checkbox"]:checked + .hn-choice-mark { border-color: var(--hn-suit, #8ed7ff); }
+.hn-choice input:checked + .hn-choice-mark::before { opacity: 1; background: var(--hn-suit, #8ed7ff); animation: hn-bloom .34s ease-out both; }
+.hn-choice input:checked + .hn-choice-mark::after { animation: hn-echo .45s ease-out both; }
+
+/* Dropdowns. Without JavaScript the native select stays, with a firework in front of it. */
+.hn-select { position: relative; }
+.hn-select select { padding-inline-start: 39px; }
+.hn-select-mark { position: absolute; width: 22px; height: 22px; left: 10px; top: 50%; translate: 0 -50%; background: var(--hn-suit, #8ed7ff); mask: var(--hn-mark, var(--hn-mini-chrysanthemum)) center / contain no-repeat; opacity: .3; pointer-events: none; }
+.hn-select select:valid + .hn-select-mark { animation: hn-bloom .34s ease-out both; opacity: 1; }
+/* With JavaScript, hanabi-theme.js swaps the select for this menu and keeps it in sync */
+.hn-select.is-enhanced > select { position: absolute; inset: auto 0 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; }
+.hn-select.is-enhanced > .hn-select-mark { display: none; }
+.hn-dd-button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 11px 13px; text-align: left; cursor: pointer;
+  border-radius: calc(var(--r) - 6px); border: 1px solid var(--line-soft); background: rgba(5, 9, 35, .6); transition: border-color .2s, box-shadow .2s; }
+.hn-dd-button:hover { border-color: rgba(242, 193, 78, .45); }
+.hn-select.is-open .hn-dd-button { border-color: var(--hn-suit, var(--gold)); }
+.hn-dd-picked { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.hn-dd-picked > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hn-dd-picked.is-placeholder { color: var(--muted); }
+.hn-dd-picked .hn-choice-mark { flex-basis: 22px; height: 22px; }
+.hn-dd-picked:not(.is-placeholder) .hn-choice-mark { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hn-suit, #8ed7ff) 65%, transparent)); }
+.hn-dd-picked:not(.is-placeholder) .hn-choice-mark::before { opacity: 1; background: var(--hn-suit, #8ed7ff); }
+.hn-dd-chevron { flex: none; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: 45deg; translate: 0 -2px; transition: rotate .2s; }
+.hn-select.is-open .hn-dd-chevron { rotate: 225deg; translate: 0 2px; }
+.hn-dd-menu { position: absolute; z-index: 30; inset: calc(100% + 6px) auto auto 0; width: max-content; min-width: max(100%, 200px); max-width: min(360px, 90vw); display: grid; gap: 2px; max-height: 316px; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+  background: radial-gradient(ellipse 120% 100% at 50% 0%, #2b3170 0%, #1c1a3f 75%); border: 1px solid #7f6fae; border-radius: 8px; box-shadow: 0 14px 30px #050818cc, inset 0 1px 0 #ffffff14;
+  scrollbar-width: thin; scrollbar-color: #6f6a99 transparent; transform-origin: top; animation: hn-menu-open .16s ease-out; }
+.hn-dd-menu[hidden] { display: none; }
+.hn-dd-menu:has(.hn-dd-search) { padding-top: 0; }
+.hn-dd-search { position: sticky; top: 0; z-index: 1; margin: 0 -6px 4px; padding: 6px; background: #272b62; border-bottom: 1px solid #4d4580; }
+.field .hn-dd-search input { width: 100%; min-height: 36px; padding: 6px 10px 6px 34px; border: 1px solid #6f6a99; border-radius: 6px;
+  background: #141634 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b8bfd6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") 11px center / 15px no-repeat; }
+.field .hn-dd-search input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.hn-dd-option { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 3px 10px 3px 6px; border-radius: 4px; font-size: 14px; color: var(--text); cursor: pointer; }
+.hn-dd-option[hidden] { display: none; }
+.hn-dd-option:hover .hn-choice-mark::before, .hn-dd-option.is-active .hn-choice-mark::before { opacity: .85; background: var(--hn-suit, #8ed7ff); }
+.hn-dd-option:hover, .hn-dd-option.is-active { background: #ffffff0f; }
+.hn-dd-option[aria-selected="true"] { background: linear-gradient(90deg, color-mix(in srgb, var(--hn-suit, #8ed7ff) 20%, transparent), transparent 80%); box-shadow: inset 2px 0 0 var(--hn-suit, #8ed7ff); color: var(--hn-suit, #8ed7ff); font-weight: 650; }
+.hn-dd-option[aria-selected="true"] .hn-choice-mark { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hn-suit, #8ed7ff) 65%, transparent)); }
+.hn-dd-option[aria-selected="true"] .hn-choice-mark::before { opacity: 1; background: var(--hn-suit, #8ed7ff); animation: hn-bloom .34s ease-out both; }
+.filters .hn-dd-button { min-width: 150px; }
+.field.bad .hn-dd-button { border-color: var(--vermilion); }
+.hn-dd-option[aria-disabled="true"] { opacity: .45; cursor: default; }
+.hn-dd-empty { margin: 0; padding: 10px 8px 12px; color: var(--muted); font-size: 13px; }
+
+.btn:focus-visible, :is(.hn-text, a.sub):focus-visible, .hn-dd-button:focus-visible,
+.hn-choice input:focus-visible + .hn-choice-mark { outline: 2px solid var(--gold); outline-offset: 3px; }
+@keyframes hn-bloom { 0% { transform: scale(.22); opacity: .35; } 65% { transform: scale(1.17); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes hn-echo { from { transform: scale(.55); opacity: .65; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes hn-menu-open { from { opacity: 0; transform: translateY(-5px) scaleY(.96); } }
+@media (prefers-reduced-motion: reduce) {
+  .hn-choice-mark::before, .hn-choice-mark::after, .hn-select-mark, .hn-dd-menu { animation: none !important; }
+  :is(.hn-text, a.sub)::after, .hn-choice-mark::before, .btn::before, .btn::after { transition: none; }
+  .field label.check > input[type="checkbox"]::before { animation: none !important; }
+}
+
+/* ================= Top menu: brush underline on hover (gold and always shown on the current page) ================= */
+nav.top a.l { position: relative; transition: color .2s; }
+nav.top a.l:hover { color: var(--text); }
+nav.top a.l::after, nav.top a.l.on::after { content: ""; display: block; height: 4px; margin-top: 2px; border-radius: 0; background: var(--gold);
+  clip-path: polygon(0 70%, 22% 22%, 47% 12%, 70% 28%, 100% 51%, 94% 67%, 53% 72%, 18% 87%); transform: scaleX(0); transform-origin: left; transition: transform .23s ease-out; }
+nav.top a.l:is(:hover, :focus-visible)::after, nav.top a.l.on::after { transform: scaleX(1); }
+nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, transparent); }
+
+/* ================= Game-night cards (theme kit "Game-night cards") ================= */
+@font-face { font-family: Shojumaru; src: url("fonts/shojumaru.woff2") format("woff2"); font-display: swap; }
+.night-deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; }
+.night-card { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 340px; overflow: hidden;
+  padding: 0 16px 15px; color: var(--text); text-decoration: none; border-radius: 13px; box-shadow: 0 5px 13px #04071580; transition: transform .23s, box-shadow .23s;
+  background:
+    var(--fw) var(--p1) / auto var(--s1) no-repeat,
+    var(--fw) var(--p2) / auto var(--s2) no-repeat,
+    var(--fw) var(--p3) / auto var(--s3) no-repeat,
+    radial-gradient(ellipse 94% 76% at 50% 60%, #1d6fa3 0%, #22508c 30%, #2d336f 65%, #33275a 100%); }
+.night-card:is(:hover, :focus-visible) { transform: translateY(-3px); box-shadow: 0 10px 18px #040715b0; }
+/* suit = firework, date colour and icon, the same pairing as the homepage and the cards */
+.night-card[data-suit="red"]    { --fw: url("img/firework_peony_red.svg");          --ink: #ff626d; }
+.night-card[data-suit="yellow"] { --fw: url("img/firework_ring_yellow.svg");        --ink: #f2d21b; }
+.night-card[data-suit="green"]  { --fw: url("img/firework_peony_green.svg");        --ink: #2fbf6a; }
+.night-card[data-suit="blue"]   { --fw: url("img/firework_chrysanthemum_blue.svg"); --ink: #1aa3e8; }
+.night-card[data-suit="white"]  { --fw: url("img/firework_chrysanthemum_white.svg"); --ink: #ffffff; }
+/* three firework layouts, sized by card height and kept below the date; some bursts run off the side like the printed cards */
+.night-card.lay-0 { --p1: 8% 40%;   --s1: 30%; --p2: 92% 46%;  --s2: 26%; --p3: 45% 72%;  --s3: 34%; }
+.night-card.lay-1 { --p1: 50% 40%;  --s1: 34%; --p2: -20% 70%; --s2: 28%; --p3: 120% 74%; --s3: 30%; }
+.night-card.lay-2 { --p1: 85% 36%;  --s1: 22%; --p2: 20% 48%;  --s2: 30%; --p3: 70% 76%;  --s3: 34%; }
+/* darken the bottom so the text reads; a little more on hover when the details open */
+.night-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #221a46d9 0%, #221a4673 17%, transparent 30%, transparent 40%, #19132c47 53%, #19132cdf 74%, #1d1634 100%); }
+.night-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 24%, #19132cd9 64%, transparent 98%); opacity: 0; transition: opacity .23s; }
+.night-card:focus-visible::before { opacity: 1; }
+@media (hover: hover) { .night-card:hover::before { opacity: 1; } }
+.night-card .date-stamp { position: absolute; top: 14px; left: 16px; display: grid; justify-items: start; color: var(--ink); text-shadow: 0 1px 3px #0d0a24, 0 0 12px #0d0a24b3; }
+.night-card .date-stamp b { font: 400 48px/1 Shojumaru, serif; transform: scaleX(.8); transform-origin: left; }
+.night-card .date-stamp span { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: #eee8ff; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.night-card .date-stamp img { width: 17px; height: 17px; filter: brightness(0) invert(.86) drop-shadow(0 1px 2px #0d0a24); }
+.night-card .card-body { display: grid; position: relative; padding-top: 11px; }
+.night-card .card-body::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 1px; background: #d3c9e06b; }
+.night-card .card-name { display: block; min-height: 2lh; font: 700 18px/1.16 var(--font-head); }
+.night-card .card-meta { display: block; margin-top: 3px; color: #d9d4e5; font-size: 13px; }
+.night-card .card-extra { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .23s, opacity .23s, visibility 0s .23s; }
+.night-card .card-extra-inner { display: grid; gap: 3px; min-height: 0; overflow: hidden; font-size: 12px; color: #eee6fb; }
+.night-card .card-extra-inner > span:first-child { padding-top: 8px; }
+.night-card .card-extra-inner strong { margin-right: 4px; color: var(--ink); }
+.night-card:focus-visible .card-extra { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+@media (hover: hover) { .night-card:hover .card-extra { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; } }
+.night-card .card-foot { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 10px; font-size: 12px; font-weight: 700; }
+.night-card .ink-link { display: inline-flex; gap: 5px; align-items: baseline; }
+.night-card .ink-link span { position: relative; }
+.night-card .ink-link span::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -4px; height: 4px; background: var(--ink);
+  clip-path: polygon(0 70%, 22% 22%, 47% 12%, 70% 28%, 100% 51%, 94% 67%, 53% 72%, 18% 87%); transform: scaleX(0); transform-origin: left; transition: transform .23s ease-out; }
+.night-card:is(:hover, :focus-visible) .ink-link span::after { transform: scaleX(1); }
+.night-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 520px) {
+  .night-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .night-card { min-height: 280px; padding: 0 12px 12px; border-radius: 10px; }
+  .night-card .date-stamp { left: 12px; top: 13px; }
+  .night-card .date-stamp b { font-size: 38px; }
+  .night-card .card-name { font-size: 16px; }
+  .night-card .card-foot { flex-direction: column; align-items: flex-start; gap: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .night-card, .night-card *, .night-card::before, nav.top a.l::after { transition: none !important; } }
