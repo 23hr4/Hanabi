@@ -156,3 +156,101 @@
   const run = () => document.querySelectorAll('select').forEach(enhance);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
+
+/* Hanabi calendar for <input type="date" data-hn-date>: the input becomes a hidden field and a button opens a
+   month calendar (theme kit "date picker"). Past days, and days outside a linked From/To pair, can't be picked. */
+(() => {
+  const fmt = { day: 'numeric', month: 'short', year: 'numeric' };
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = v => (v ? new Date(v + 'T12:00:00') : null);
+  let dialog, current, shown;
+
+  function build() {
+    dialog = document.createElement('dialog');
+    dialog.className = 'hn-calendar';
+    dialog.innerHTML = '<h2 class="hn-cal-title"></h2>'
+      + '<div class="hn-cal-nav"><button type="button" data-step="-1" aria-label="Previous month">‹</button><strong aria-live="polite"></strong><button type="button" data-step="1" aria-label="Next month">›</button></div>'
+      + '<div class="hn-cal-grid hn-cal-week" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>'
+      + '<div class="hn-cal-grid hn-cal-days" role="group" aria-label="Dates"></div>'
+      + '<div class="hn-cal-foot"><button type="button" class="btn ghost sm" data-clear>Clear</button><button type="button" class="btn sm" data-close>Close</button></div>';
+    document.body.append(dialog);
+    dialog.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { shown.setMonth(shown.getMonth() + +b.dataset.step); render(); }));
+    dialog.querySelector('[data-clear]').addEventListener('click', () => { set(''); dialog.close(); });
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });   // click on the backdrop
+    dialog.addEventListener('close', () => current && current.button.focus());
+    const days = dialog.querySelector('.hn-cal-days');
+    days.addEventListener('click', e => { const d = e.target.dataset.date; if (d && !e.target.disabled) { set(d); dialog.close(); } });
+    days.addEventListener('keydown', e => {
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (!step || !e.target.dataset.date) return;
+      e.preventDefault();
+      const d = parse(e.target.dataset.date); d.setDate(d.getDate() + step);
+      shown = new Date(d.getFullYear(), d.getMonth(), 1, 12);
+      render(keyOf(d));
+    });
+  }
+  function limits() {
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    let min = keyOf(today), max = null;
+    const after = current.input.dataset.after && document.getElementById(current.input.dataset.after);
+    const before = current.input.dataset.before && document.getElementById(current.input.dataset.before);
+    if (after && after.value > min) min = after.value;
+    if (before && before.value) max = before.value;
+    return { min, max, from: after ? after.value : current.input.value, to: before ? before.value : current.input.value };
+  }
+  function render(focusKey) {
+    const { min, max, from, to } = limits();
+    dialog.querySelector('.hn-cal-nav strong').textContent = shown.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const days = dialog.querySelector('.hn-cal-days');
+    days.replaceChildren();
+    for (let i = 0; i < (shown.getDay() + 6) % 7; i++) days.append(document.createElement('span'));
+    const count = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+    const value = current.input.value;
+    let focusable = null;
+    for (let day = 1; day <= count; day++) {
+      const d = new Date(shown.getFullYear(), shown.getMonth(), day, 12), k = keyOf(d);
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.date = k; b.textContent = day; b.tabIndex = -1;
+      b.setAttribute('aria-label', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+      b.setAttribute('aria-pressed', String(k === value));
+      b.disabled = k < min || (max && k > max);
+      if (from && to && k > from && k < to) b.classList.add('in-range');
+      if (k === keyOf(new Date())) b.classList.add('today');
+      days.append(b);
+      if (!b.disabled && (k === (focusKey || value) || !focusable)) focusable = k === (focusKey || value) ? b : (focusable || b);
+    }
+    if (focusable) { focusable.tabIndex = 0; focusable.focus(); }
+  }
+  function set(value) {
+    current.input.value = value;
+    current.label.textContent = value ? parse(value).toLocaleDateString('en-GB', fmt) : 'Any date';
+    current.button.classList.toggle('is-empty', !value);
+    current.input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function enhance(input) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hn-date' + (input.value ? '' : ' is-empty');
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.innerHTML = '<span></span><i aria-hidden="true"></i>';
+    const label = button.firstChild;
+    label.textContent = input.value ? parse(input.value).toLocaleDateString('en-GB', fmt) : 'Any date';
+    const fieldLabel = document.querySelector('label[for="' + input.id + '"]');
+    if (fieldLabel) { fieldLabel.id ||= input.id + '-label'; label.id = input.id + '-value'; button.setAttribute('aria-labelledby', fieldLabel.id + ' ' + label.id); fieldLabel.htmlFor = ''; }
+    input.type = 'hidden';
+    input.after(button);
+    button.addEventListener('click', () => {
+      if (!dialog) build();
+      current = { input, button, label };
+      dialog.querySelector('.hn-cal-title').textContent = fieldLabel ? fieldLabel.textContent.trim() : 'Choose a date';
+      const start = parse(input.value) || parse(limits().min);
+      shown = new Date(start.getFullYear(), start.getMonth(), 1, 12);
+      dialog.showModal();
+      render();
+    });
+  }
+  const run = () => document.querySelectorAll('input[type="date"][data-hn-date]').forEach(enhance);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
