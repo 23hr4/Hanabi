@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from db import execute, get_db, query
 from routes.nights import mark_session_finalized   # Sudenaz's helper
 from routes.users import login_required, load_query   # Şevval's login and query loader
+from routes.participation import LEAVE_NIGHT_SQL   # Mahmut's "leave night" SQL
 from psycopg2 import errors  
 
 bp = Blueprint("results", __name__)
@@ -348,7 +349,18 @@ def admin_report(report_id):
                         "UPDATE users SET account_status = %s WHERE user_id = %s AND role <> 'admin'",
                         (new_status, report["reported_id"]),
                     )
-                    flash(f"{report['reported']} is now {new_status}.", "success")
+                    if cur.rowcount:      # the account really changed (not an admin)
+                        # take them out of upcoming nights, the same way "Leave night" does
+                        cur.execute(
+                            """SELECT p.night_id FROM night_participants p
+                               JOIN game_nights n ON n.night_id = p.night_id
+                               WHERE p.user_id = %s AND p.status = 'joined' AND n.status = 'scheduled'""",
+                            (report["reported_id"],),
+                        )
+                        nights = [row["night_id"] for row in cur.fetchall()]
+                        for night_id in nights:
+                            cur.execute(LEAVE_NIGHT_SQL, {"night_id": night_id, "user_id": report["reported_id"]})
+                        flash(f"{report['reported']} is now {new_status} and left {len(nights)} upcoming night(s).", "success")
             flash("Report updated.", "success")
             return redirect(url_for("results.admin_report", report_id=report_id))
 

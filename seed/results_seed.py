@@ -5,6 +5,7 @@
 import random
 from datetime import timedelta
 from routes.nights import mark_session_finalized   # Sudenaz's helper
+from routes.participation import LEAVE_NIGHT_SQL   # Mahmut's "leave night" SQL
 
 
 def seed_results(cur):
@@ -196,4 +197,12 @@ def seed_reports(cur):
     # apply the decision to the accounts too, like the admin page does
     if suspended:
         cur.execute("UPDATE users SET account_status = 'suspended' WHERE user_id = ANY(%s)", (suspended,))
+        # and take them out of upcoming nights, the same way "Leave night" does
+        cur.execute("""SELECT p.night_id, p.user_id FROM night_participants p
+                       JOIN game_nights n ON n.night_id = p.night_id
+                       WHERE p.user_id = ANY(%s) AND p.status = 'joined' AND n.status = 'scheduled'""",
+                    (suspended,))
+        rows = cur.fetchall()
+        for r in rows:
+            cur.execute(LEAVE_NIGHT_SQL, {"night_id": r["night_id"], "user_id": r["user_id"]})
     print(f"  player_reports: {len(chosen)} rows, {len(suspended)} users suspended")
