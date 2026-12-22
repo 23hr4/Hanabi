@@ -24,7 +24,7 @@
 
   {% set candidates = co_host_members|rejectattr('is_co_host')|list %}
   {% if candidates %}
-  <form class="nd-cohost-form" method="post" action="{{ url_for('participation.promote_co_host', night_id=night.night_id) }}">
+  <form class="nd-cohost-form" method="post" action="{{ url_for('participation.promote_co_host', night_id=night.night_id) }}" novalidate>
     <div class="field">
       <label for="co-host-user">Add a participant</label>
       <div class="hn-select">

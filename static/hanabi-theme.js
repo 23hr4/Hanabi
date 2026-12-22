@@ -283,7 +283,6 @@
     else input.value = picked;
     cur.label.textContent = label(input);
     cur.button.classList.toggle('is-empty', !input.value);
-    input.closest('.field')?.classList.remove('bad');
     input.dispatchEvent(new Event('change', { bubbles: true }));
     dialog.close();
   }
@@ -324,13 +323,6 @@
       shown = new Date(clamp.getFullYear(), clamp.getMonth(), 1, 12);
       dialog.showModal();
       render();
-    });
-    // a required date that is still empty: stop the submit and point at it (hidden inputs skip "required")
-    if (required && input.form) input.form.addEventListener('submit', e => {
-      if (input.value) return;
-      e.preventDefault();
-      input.closest('.field')?.classList.add('bad');
-      button.focus();
     });
   }
   const run = () => document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(enhance);
