@@ -99,6 +99,7 @@ function endIntro() {
     return;
   }
   intro.classList.add('done');
+  document.dispatchEvent(new Event('hanabi-intro-done'));
   setTimeout(() => { ifx.stop(); ifx.clear(); }, 950);
   try { sessionStorage.setItem('hanabi-intro', '1'); } catch (e) {}
 }

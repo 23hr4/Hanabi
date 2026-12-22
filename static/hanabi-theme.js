@@ -329,8 +329,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 
-/* Toasts: errors stay visible until dismissed. Other notices pause their timer on hover. */
+/* Toasts: errors stay visible until dismissed. Other notices pause their timer on hover.
+   On the first home page visit the timer waits until the opening animation has uncovered the page. */
 (() => {
+  function afterIntro(callback) {
+    const intro = document.getElementById('intro');
+    if (!intro || intro.classList.contains('done')) callback();
+    else document.addEventListener('hanabi-intro-done', callback, { once: true });
+  }
+
   function setup() {
     const box = document.querySelector('.toasts');
     if (!box) return;
@@ -348,10 +355,12 @@
       toast.querySelector('.toast-close').addEventListener('click', leave);
       if (toast.classList.contains('error')) return;
 
-      toast.insertAdjacentHTML('beforeend', '<span class="toast-timer" aria-hidden="true"></span>');
-      let left = 5000, started = Date.now(), timer = setTimeout(leave, left);
-      toast.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
-      toast.addEventListener('mouseleave', () => { started = Date.now(); timer = setTimeout(leave, Math.max(left, 800)); });
+      afterIntro(() => {
+        toast.insertAdjacentHTML('beforeend', '<span class="toast-timer" aria-hidden="true"></span>');
+        let left = 5000, started = Date.now(), timer = setTimeout(leave, left);
+        toast.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
+        toast.addEventListener('mouseleave', () => { started = Date.now(); timer = setTimeout(leave, Math.max(left, 800)); });
+      });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
