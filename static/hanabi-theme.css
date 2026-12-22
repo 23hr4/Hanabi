@@ -131,7 +131,7 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 @font-face { font-family: Shojumaru; src: url("fonts/shojumaru.woff2") format("woff2"); font-display: swap; }
 .night-deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; }
 .night-card { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 340px; overflow: hidden;
-  padding: 0 16px 15px; color: var(--text); text-decoration: none; border-radius: 13px; box-shadow: 0 5px 13px #04071580; transition: transform .23s, box-shadow .23s;
+  padding: 95px 16px 15px; color: var(--text); text-decoration: none; border-radius: 13px; box-shadow: 0 5px 13px #04071580; transition: transform .23s, box-shadow .23s;
   background:
     var(--fw) var(--p1) / auto var(--s1) no-repeat,
     var(--fw) var(--p2) / auto var(--s2) no-repeat,
@@ -148,9 +148,9 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .night-card.lay-0 { --p1: 8% 40%;   --s1: 30%; --p2: 92% 46%;  --s2: 26%; --p3: 45% 72%;  --s3: 34%; }
 .night-card.lay-1 { --p1: 50% 40%;  --s1: 34%; --p2: -20% 70%; --s2: 28%; --p3: 120% 74%; --s3: 30%; }
 .night-card.lay-2 { --p1: 85% 36%;  --s1: 22%; --p2: 20% 48%;  --s2: 30%; --p3: 70% 76%;  --s3: 34%; }
-/* darken the bottom so the text reads; a little more on hover when the details open */
+/* Keep the facts legible over the fireworks at rest and on hover. */
 .night-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #221a46d9 0%, #221a4673 17%, transparent 30%, transparent 40%, #19132c47 53%, #19132cdf 74%, #1d1634 100%); }
-.night-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 24%, #19132cd9 64%, transparent 98%); opacity: 0; transition: opacity .23s; }
+.night-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 24%, #19132cd9 64%, transparent 98%); opacity: .7; transition: opacity .23s; }
 .night-card:focus-visible::before { opacity: 1; }
 @media (hover: hover) { .night-card:hover::before { opacity: 1; } }
 .night-card .date-stamp { position: absolute; top: 14px; left: 16px; display: grid; justify-items: start; color: var(--ink); text-shadow: 0 1px 3px #0d0a24, 0 0 12px #0d0a24b3; }
@@ -161,12 +161,8 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .night-card .card-body::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 1px; background: #d3c9e06b; }
 .night-card .card-name { display: block; min-height: 2lh; font: 700 18px/1.16 var(--font-head); }
 .night-card .card-meta { display: block; margin-top: 3px; color: #d9d4e5; font-size: 13px; }
-.night-card .card-extra { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .23s, opacity .23s, visibility 0s .23s; }
-.night-card .card-extra-inner { display: grid; gap: 3px; min-height: 0; overflow: hidden; font-size: 12px; color: #eee6fb; }
-.night-card .card-extra-inner > span:first-child { padding-top: 8px; }
-.night-card .card-extra-inner strong { margin-right: 4px; color: var(--ink); }
-.night-card:focus-visible .card-extra { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
-@media (hover: hover) { .night-card:hover .card-extra { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; } }
+.night-card .card-extra { display: grid; gap: 3px; margin-top: 8px; font-size: 12px; color: #eee6fb; overflow-wrap: anywhere; }
+.night-card .card-extra strong { margin-right: 4px; color: var(--ink); }
 .night-card .card-foot { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 10px; font-size: 12px; font-weight: 700; }
 .night-card .ink-link { display: inline-flex; gap: 5px; align-items: baseline; }
 .night-card .ink-link span { position: relative; }
@@ -176,7 +172,7 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .night-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 520px) {
   .night-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .night-card { min-height: 280px; padding: 0 12px 12px; border-radius: 10px; }
+  .night-card { min-height: 280px; padding: 79px 12px 12px; border-radius: 10px; }
   .night-card .date-stamp { left: 12px; top: 13px; }
   .night-card .date-stamp b { font-size: 38px; }
   .night-card .card-name { font-size: 16px; }
@@ -465,12 +461,12 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .sc-actions .btn.ghost:hover { filter: brightness(1.15); }
 
 /* ================= Toasts (flash messages) =================
-   Top right, a firework pops on the left edge with a few mini sparks around it; the toast fades out after
-   a few seconds or when clicked. Without JavaScript they stay as plain messages under the nav. */
+   Top-right notices fade out after a few seconds. Errors stay until dismissed.
+   Without JavaScript, messages appear below the navigation. */
 .toasts.is-live { position: fixed; z-index: 60; top: 78px; right: 20px; left: auto; width: min(380px, calc(100vw - 40px)); margin: 0; padding: 0; display: grid; gap: 10px; pointer-events: none; }
 .toast { --ink: #9be8a8; --fw: var(--hn-mini-peony); }
 .toast.error { --ink: #ff8893; --fw: var(--hn-mini-chrysanthemum); }
-.toasts.is-live .toast { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 12px 40px 12px 14px; overflow: visible; cursor: pointer; pointer-events: auto;
+.toasts.is-live .toast { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 12px 40px 12px 14px; overflow: visible; pointer-events: auto;
   color: var(--text); font-size: 14px; line-height: 1.4; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 12px;
   background: radial-gradient(ellipse 60% 140% at 0% 50%, color-mix(in srgb, var(--ink) 18%, transparent), transparent 70%), #141a4ef2;
   box-shadow: 0 18px 36px -12px #000c, inset 0 1px 0 #ffffff12; backdrop-filter: blur(8px);
@@ -486,12 +482,14 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .toast-fw i:nth-child(1) { --dx: -20px; --dy: -18px; animation-delay: .3s; }
 .toast-fw i:nth-child(2) { --dx: 22px;  --dy: -14px; animation-delay: .38s; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
 .toast-fw i:nth-child(3) { --dx: 4px;   --dy: 22px;  animation-delay: .46s; width: 8px; height: 8px; margin: -4px 0 0 -4px; }
-.toast-close { position: absolute; top: 50%; right: 12px; translate: 0 -50%; width: 18px; height: 18px; opacity: .55; transition: opacity .2s; }
-.toast-close::before, .toast-close::after { content: ""; position: absolute; left: 8px; top: 2px; width: 2px; height: 14px; border-radius: 2px; background: currentColor; }
+.toast-close { position: absolute; top: 50%; right: 8px; translate: 0 -50%; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: inherit; cursor: pointer; opacity: .7; transition: opacity .2s; }
+.toast-close::before, .toast-close::after { content: ""; position: absolute; left: 13px; top: 7px; width: 2px; height: 14px; border-radius: 2px; background: currentColor; }
 .toast-close::before { rotate: 45deg; } .toast-close::after { rotate: -45deg; }
-.toast:hover .toast-close { opacity: 1; }
+.toast-close:is(:hover, :focus-visible) { opacity: 1; }
+.toast-close:focus-visible { outline: 2px solid currentColor; }
 /* time left, as a thin line along the bottom */
-.toast-timer { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--ink); opacity: .55; transform-origin: left; animation: toast-timer var(--life, 5s) linear forwards; }
+.toast-timer { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--ink); opacity: .55; transform-origin: left; animation: toast-timer 5s linear forwards; }
 .toast:hover .toast-timer { animation-play-state: paused; }
 @keyframes toast-in { from { opacity: 0; transform: translateX(40px) scale(.96); } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(40px) scale(.96); } }

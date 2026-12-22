@@ -14,7 +14,7 @@
       <p class="nd-when">{{ night.starts_at.strftime('%a %d %b') }} · {{ night.starts_at.strftime('%H:%M') }}–{{ night.ends_at.strftime('%H:%M') }} · {{ night.venue_name }}</p>
     </div>
     <div class="nd-head-side">
-      {% if night.status != 'scheduled' %}{{ status_chip(night.status) }}{% endif %}
+      {{ status_chip(night.status) }}
       {% include "participation/_night_actions.html" %}
     </div>
   </header>
@@ -43,7 +43,7 @@
             </div>
           </div>
           <div class="sc-actions">
-            {% if s.status != 'planned' %}{{ status_chip(s.status) }}{% endif %}
+            {{ status_chip(s.status) }}
             {% include "participation/_seat_actions.html" %}
             {% if can_manage and s.status in ('planned', 'in_progress') and live %}
               {% if s.status == 'planned' and night.status == 'ongoing' and s.starts_at <= now %}

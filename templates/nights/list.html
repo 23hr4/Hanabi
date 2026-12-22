@@ -28,7 +28,7 @@
         </span>
         <span class="mn-side">
           {% if n.role != 'player' %}<em class="mn-role">{{ n.role|capitalize }}</em>{% endif %}
-          {% if n.status == 'ongoing' %}{{ status_chip(n.status) }}{% endif %}
+          {{ status_chip(n.status) }}
           <span class="mn-go" aria-hidden="true">↗</span>
         </span>
       </a>
@@ -84,11 +84,11 @@
       <span class="card-body">
         <strong class="card-name">{{ n.title }}</strong>
         <span class="card-meta">{{ n.starts_at.strftime('%a %H:%M') }} · {{ n.city }}</span>
-        <span class="card-extra"><span class="card-extra-inner">
+        <span class="card-extra">
           <span><strong>Venue</strong>{{ n.venue_name }}</span>
           <span><strong>Host</strong>{{ n.host_username }}</span>
           <span><strong>Players</strong>{{ n.joined }} of {{ n.capacity }} · <strong>Ends</strong>{{ n.ends_at.strftime('%H:%M') }}</span>
-        </span></span>
+        </span>
         <span class="card-foot"><span>{{ n.open_seats }} place{{ 's' if n.open_seats != 1 }} left</span><span class="ink-link"><span>View night</span> ↗</span></span>
       </span>
     </a>

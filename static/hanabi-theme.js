@@ -337,29 +337,27 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 
-/* Toasts: flash messages move to the top right, get a firework, and leave after a few seconds or when clicked.
-   Hovering pauses the timer. */
+/* Toasts: errors stay visible until dismissed. Other notices pause their timer on hover. */
 (() => {
   function setup() {
     const box = document.querySelector('.toasts');
     if (!box) return;
     box.classList.add('is-live');
     box.querySelectorAll('.toast').forEach((toast, i) => {
-      const life = toast.classList.contains('error') ? 8000 : 5000;   // errors stay a little longer
-      toast.style.setProperty('--life', life + 'ms');
       toast.style.animationDelay = (i * 120) + 'ms';
       toast.insertAdjacentHTML('afterbegin', '<span class="toast-fw" aria-hidden="true"><i></i><i></i><i></i></span>');
-      toast.insertAdjacentHTML('beforeend', '<span class="toast-close" aria-hidden="true"></span><span class="toast-timer" aria-hidden="true"></span>');
-      toast.title = 'Click to dismiss';
+      toast.insertAdjacentHTML('beforeend', '<button type="button" class="toast-close" aria-label="Dismiss message"></button>');
       const gone = () => { toast.remove(); if (!box.querySelector('.toast')) box.remove(); };
       const leave = () => {
         if (toast.classList.contains('is-leaving')) return;
         toast.classList.add('is-leaving');
         setTimeout(gone, 360);                         // matches the .35s exit animation
       };
-      toast.addEventListener('click', leave);
-      // timer: counts down only while the pointer is away, like the progress line
-      let left = life, started = Date.now(), timer = setTimeout(leave, left);
+      toast.querySelector('.toast-close').addEventListener('click', leave);
+      if (toast.classList.contains('error')) return;
+
+      toast.insertAdjacentHTML('beforeend', '<span class="toast-timer" aria-hidden="true"></span>');
+      let left = 5000, started = Date.now(), timer = setTimeout(leave, left);
       toast.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
       toast.addEventListener('mouseleave', () => { started = Date.now(); timer = setTimeout(leave, Math.max(left, 800)); });
     });

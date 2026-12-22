@@ -81,6 +81,7 @@
         {% for i in range(10) %}<i{% if i < streak.current_streak %} class="lit"{% endif %}></i>{% endfor %}
       </div>
       {% if streak.last_attended_on %}<p class="profile-note">Last attended {{ streak.last_attended_on.strftime('%d %b %Y') }}</p>{% endif %}
+      <p class="profile-note">Your streak continues when you attend another night within 30 days.</p>
     </section>
   </div>
 
