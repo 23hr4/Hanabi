@@ -2,112 +2,119 @@
 {% from "nights/_macros.html" import status_chip %}
 {% block title %}{{ night.title }}{% endblock %}
 {% block content %}
-{% set colors = ['--red', '--yellow', '--green', '--blue', '--white'] %}
-<section class="s"><div class="wrap">
+{# suit per game: firework, colour and icon, the same pairing as the catalog cards #}
+{% set suits = [('red', 'dragonfly'), ('yellow', 'sakura'), ('green', 'fan'), ('blue', 'star'), ('white', 'cloud')] %}
+{% set live = night.status in ('scheduled', 'ongoing') %}
+<section class="s night-page"><div class="wrap">
   <a class="sub" href="{{ url_for('nights.list_nights') }}">← All nights</a>
-  <div class="sec-head" style="margin-top:10px">
-    <div>
-      <span class="kicker">{{ night.starts_at.strftime('%A, %d %B %Y') }}</span>
-      <h2>{{ night.title }}</h2>
-      <p>by {{ night.host_username }} · {{ night.venue_name }}</p>
-    </div>
-    {{ status_chip(night.status) }}
-  </div>
 
-  <div class="split">
-    {# ---------- sessions ---------- #}
-    <div class="card pad">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <h4>Sessions</h4>
-        {% if can_manage and night.status in ('scheduled', 'ongoing') %}
-        <a class="btn sm" href="{{ url_for('nights.new_session', night_id=night.night_id) }}">+ Add session</a>
-        {% endif %}
+  <header class="nd-head">
+    <div>
+      <h2 class="nd-title">{{ night.title }}</h2>
+      <p class="nd-when">{{ night.starts_at.strftime('%a %d %b') }} · {{ night.starts_at.strftime('%H:%M') }}–{{ night.ends_at.strftime('%H:%M') }} · {{ night.venue_name }}</p>
+    </div>
+    <div class="nd-head-side">
+      {{ status_chip(night.status) }}
+      {% include "participation/_night_actions.html" %}
+    </div>
+  </header>
+
+  <div class="nd-grid">
+    {# ---------- sessions: horizontal Hanabi cards ---------- #}
+    <section aria-labelledby="sessions-title">
+      <div class="nd-h">
+        <h3 id="sessions-title">Sessions</h3>
+        {% if can_manage and live %}<a class="btn sm" href="{{ url_for('nights.new_session', night_id=night.night_id) }}">+ Add session</a>{% endif %}
       </div>
-      <div class="sessions">
+      <div class="nd-sessions">
         {% for s in sessions %}
-        <div class="sess" style="--c:var({{ colors[s.game_id % 5] }}){{ ';opacity:.55' if s.status == 'cancelled' }}">
-          <div class="hcard"><b>{{ s.game_name[0] }}</b></div>
-          <div>
-            <h5>{{ s.game_name }}</h5>
-            <div class="info">
-              <span>{{ s.starts_at.strftime('%H:%M') }} – {{ s.est_end_at.strftime('%H:%M') }}</span>
-              <span>{{ s.reserved }} / {{ s.capacity }} seats</span>
-              <span>brought by {{ s.brought_by }}</span>
+        {% set suit = suits[loop.index0 % 5][0] %}
+        <article class="sess-card{{ ' is-cancelled' if s.status == 'cancelled' }}{{ ' is-mine' if s.viewer_reserved }}" data-suit="{{ suit }}">
+          <div class="sc-time"><b>{{ s.starts_at.strftime('%H:%M') }}</b><small>to {{ s.est_end_at.strftime('%H:%M') }}</small></div>
+          <a class="sc-icon" href="{{ url_for('catalog.game_detail', game_id=s.game_id) }}" aria-label="{{ s.game_name }} in the catalog">
+            <span class="gc-tile"><i>{{ s.game_name[0] }}</i>{% if s.image_url %}<img src="{{ s.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</span>
+          </a>
+          <div class="sc-main">
+            <h4>{{ s.game_name }}</h4>
+            <p>{{ s.brought_by }}'s copy{% if s.viewer_reserved %} · <em>your seat</em>{% endif %}</p>
+            <div class="sc-seats" aria-label="{{ s.reserved }} of {{ s.capacity }} seats taken">
+              <span class="sc-bar"><i style="width:{{ (100 * s.reserved / s.capacity)|round|int if s.capacity else 0 }}%"></i></span>
+              <span>{{ s.reserved }}/{{ s.capacity }}</span>
             </div>
-            {% if can_manage and s.status in ('planned', 'in_progress') and night.status in ('scheduled', 'ongoing') %}
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+          </div>
+          <div class="sc-actions">
+            {{ status_chip(s.status) }}
+            {% include "participation/_seat_actions.html" %}
+            {% if can_manage and s.status in ('planned', 'in_progress') and live %}
               {% if s.status == 'planned' and night.status == 'ongoing' and s.starts_at <= now %}
               <form method="post" action="{{ url_for('nights.start_session', session_id=s.session_id) }}"><button class="btn sm">Start</button></form>
               {% endif %}
+              {% if night.status == 'ongoing' and s.starts_at <= now %}
+              <a class="btn ghost sm sc-checkin" href="{{ url_for('participation.check_in', session_id=s.session_id) }}">Check-in</a>
+              {% endif %}
               {% if s.status == 'planned' %}
-              <a class="btn ghost sm" href="{{ url_for('nights.edit_session', session_id=s.session_id) }}">Edit</a>
+              <a class="btn ghost sm sc-edit" href="{{ url_for('nights.edit_session', session_id=s.session_id) }}">Edit</a>
               {% if s.seat_rows == 0 %}
               <form method="post" action="{{ url_for('nights.delete_session', session_id=s.session_id) }}"
-                    onsubmit="return confirm('Delete this session permanently? It has no seat reservations.')"><button class="btn ghost sm">Delete</button></form>
+                    data-confirm="Delete this session permanently? It has no seat reservations."><button class="btn ghost sm sc-delete">Delete</button></form>
               {% endif %}
               {% endif %}
               <form method="post" action="{{ url_for('nights.cancel_session', session_id=s.session_id) }}"
-                    onsubmit="return confirm('Cancel this session? Its reserved seats are cancelled too.')"><button class="btn ghost sm">Cancel</button></form>
-            </div>
-            {% endif %}
-            {% include "participation/_seat_actions.html" %}
-            {% if can_manage and night.status == 'ongoing' and s.status in ('planned', 'in_progress') and s.starts_at <= now %}
-            <a class="btn ghost sm" style="margin-top:8px" href="{{ url_for('participation.check_in', session_id=s.session_id) }}">Check-in</a>
+                    data-confirm="Cancel this session? Its reserved seats are cancelled too."><button class="btn ghost sm sc-cancel">Cancel</button></form>
             {% endif %}
             {% if can_manage and s.status != 'cancelled' %}
-            <a class="btn ghost sm" style="margin-top:8px" href="{{ url_for('results.scores', session_id=s.session_id) }}">{{ 'Results' if s.status == 'finalized' else 'Enter scores' }}</a>            {% endif %}
+            <a class="btn ghost sm sc-scores" href="{{ url_for('results.scores', session_id=s.session_id) }}">{{ 'Results' if s.status == 'finalized' else 'Scores' }}</a>
+            {% endif %}
           </div>
-          {{ status_chip(s.status) }}
-        </div>
+        </article>
         {% else %}
-        <p class="sub">No sessions yet.</p>
+        <p class="nd-empty">No sessions yet.</p>
         {% endfor %}
       </div>
-    </div>
+    </section>
 
-    {# ---------- night info + host actions ---------- #}
-    <div class="card pad gold-top">
-      <h4>Details</h4>
-      <div class="stats" style="margin:14px 0">
-        <div class="stat"><b>{{ joined }}</b><span>joined</span></div>
-        <div class="stat"><b>{{ night.capacity - joined }}</b><span>open places</span></div>
-        <div class="stat"><b>{{ sessions|rejectattr('status', 'equalto', 'cancelled')|list|length }}</b><span>sessions</span></div>
+    {# ---------- night details ---------- #}
+    <aside class="nd-side" aria-label="Night details">
+      <div class="nd-count">
+        <b>{{ joined }}</b><span>of {{ night.capacity }} joined</span>
+        <span class="sc-bar"><i style="width:{{ (100 * joined / night.capacity)|round|int }}%"></i></span>
+        <small>{{ night.capacity - joined }} place{{ 's' if night.capacity - joined != 1 }} left</small>
       </div>
-      <p><b>When</b><br><span class="sub">{{ night.starts_at.strftime('%d %b %Y, %H:%M') }} – {{ night.ends_at.strftime('%H:%M') }}</span></p>
-      <p style="margin-top:10px"><b>Where</b><br><span class="sub">{{ night.venue_name }}, {{ night.address }}, {{ night.city }}</span></p>
-      {% if night.description %}<p style="margin-top:10px" class="sub">{{ night.description }}</p>{% endif %}
-      <p style="margin-top:10px"><b>Who can join</b><br><span class="sub">
-        {% if night.min_age is none and night.max_age is none and not night.gender_restriction and not night.min_experience %}Everyone{% else %}
-        {% if night.min_age is not none %}age {{ night.min_age }}+{% endif %}{% if night.max_age is not none %} up to {{ night.max_age }}{% endif %}
-        {% if night.gender_restriction %} · {{ night.gender_restriction }} only{% endif %}
-        {% if night.min_experience %} · {{ night.min_experience }} or above{% endif %}{% endif %}
-      </span></p>
-      {% include "participation/_night_actions.html" %}
+      <dl class="nd-facts">
+        <div><dt>When</dt><dd>{{ night.starts_at.strftime('%A, %d %B %Y') }}<br>{{ night.starts_at.strftime('%H:%M') }} – {{ night.ends_at.strftime('%H:%M') }}</dd></div>
+        <div><dt>Where</dt><dd>{{ night.venue_name }}<br><span>{{ night.address }}, {{ night.city }}</span></dd></div>
+        <div><dt>Host</dt><dd>{{ night.host_username }}</dd></div>
+        <div><dt>Who can join</dt><dd>
+          {% if night.min_age is none and night.max_age is none and not night.gender_restriction and not night.min_experience %}Everyone{% else %}
+          {% if night.min_age is not none %}Age {{ night.min_age }}+{% endif %}{% if night.max_age is not none %} up to {{ night.max_age }}{% endif %}
+          {% if night.gender_restriction %} · {{ night.gender_restriction|capitalize }} only{% endif %}
+          {% if night.min_experience %} · {{ night.min_experience|capitalize }} or above{% endif %}{% endif %}
+        </dd></div>
+      </dl>
+      {% if night.description %}<p class="nd-desc">{{ night.description }}</p>{% endif %}
+
       {% include "participation/_co_hosts.html" %}
 
-      {% if is_host %}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
+      {% if is_host and night.status in ('scheduled', 'ongoing') %}
+      <div class="nd-host-actions">
         {% if night.status == 'scheduled' %}
           {% if night.starts_at <= now %}
           <form method="post" action="{{ url_for('nights.start_night', night_id=night.night_id) }}"><button class="btn">Start night</button></form>
           {% endif %}
           <a class="btn ghost" href="{{ url_for('nights.edit_night', night_id=night.night_id) }}">Edit</a>
           <form method="post" action="{{ url_for('nights.cancel_night', night_id=night.night_id) }}"
-                onsubmit="return confirm('Cancel this night? Its sessions and seats are cancelled too.')"><button class="btn ghost">Cancel night</button></form>
-        {% elif night.status == 'ongoing' %}
+                data-confirm="Cancel this night? Its sessions and seats are cancelled too."><button class="btn ghost">Cancel night</button></form>
+        {% else %}
           <form method="post" action="{{ url_for('nights.complete_night', night_id=night.night_id) }}"
-                onsubmit="return confirm('Complete the night? Sessions nobody checked in to will be cancelled.')"><button class="btn">Complete night</button></form>
+                data-confirm="Complete the night? Sessions nobody checked in to will be cancelled."><button class="btn">Complete night</button></form>
         {% endif %}
       </div>
       {% endif %}
 
       {% if g.user and night.status in ('ongoing', 'completed') %}
-      <div style="margin-top:16px">
-        <a class="btn ghost sm" style="border-color:var(--red); color:var(--red);"
-           href="{{ url_for('results.report_player', night_id=night.night_id) }}">Report a player</a>
-      </div>
+      <a class="nd-report" href="{{ url_for('results.report_player', night_id=night.night_id) }}">Report a player</a>
       {% endif %}
-    </div>
+    </aside>
   </div>
 </div></section>
 {% endblock %}

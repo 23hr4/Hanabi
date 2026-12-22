@@ -1,7 +1,7 @@
 {% macro duty_fields(provides_venue=false, brings_games=false, manages_sessions=false) %}
 <div class="field wide" role="group" aria-label="Co-host duties">
-  <label class="check"><input type="checkbox" name="provides_venue" value="1"{{ ' checked' if provides_venue }}> Provides venue</label>
-  <label class="check"><input type="checkbox" name="brings_games" value="1"{{ ' checked' if brings_games }}> Brings games</label>
-  <label class="check"><input type="checkbox" name="manages_sessions" value="1"{{ ' checked' if manages_sessions }}> Manages sessions</label>
+  <label class="check hn-choice" data-suit="yellow"><input type="checkbox" name="provides_venue" value="1"{{ ' checked' if provides_venue }}><span class="hn-choice-mark" aria-hidden="true"></span>Provides venue</label>
+  <label class="check hn-choice" data-suit="green"><input type="checkbox" name="brings_games" value="1"{{ ' checked' if brings_games }}><span class="hn-choice-mark" aria-hidden="true"></span>Brings games</label>
+  <label class="check hn-choice" data-suit="blue"><input type="checkbox" name="manages_sessions" value="1"{{ ' checked' if manages_sessions }}><span class="hn-choice-mark" aria-hidden="true"></span>Manages sessions</label>
 </div>
 {% endmacro %}

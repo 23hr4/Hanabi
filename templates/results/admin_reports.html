@@ -2,24 +2,22 @@
 {% block title %}Reports · Admin{% endblock %}
 {% block content %}
 <section class="s"><div class="wrap">
-  <div class="card pad gold-top">
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-      <div>
-        <span class="kicker">Admin</span>
-        <h2 class="page-title">Player reports</h2>
-      </div>
-      <a class="btn ghost" style="border-color:var(--yellow); color:var(--yellow);"
-         href="{{ url_for('results.admin_problem_players') }}">Problem players</a>
+  <header class="surface-head">
+    <div>
+      <h2 class="gp-title">Player reports</h2>
     </div>
+    <a class="btn ghost sm"
+         href="{{ url_for('results.admin_problem_players') }}">Problem players</a>
+  </header>
 
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin:16px 0;">
+    <nav class="surface-tools" aria-label="Filter reports by status">
       {% for st in statuses %}
       <a class="btn sm {{ '' if status == st else 'ghost' }}"
          href="{{ url_for('results.admin_reports', status=st) }}">{{ st|capitalize }} ({{ counts.get(st, 0) }})</a>
       {% endfor %}
       <a class="btn sm {{ '' if status == 'all' else 'ghost' }}"
          href="{{ url_for('results.admin_reports', status='all') }}">All</a>
-    </div>
+    </nav>
 
     <table class="tbl">
       <thead>
@@ -41,6 +39,5 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
 </div></section>
 {% endblock %}

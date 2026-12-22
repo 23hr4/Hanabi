@@ -2,39 +2,56 @@
 {% from "nights/_macros.html" import field, select %}
 {% block title %}{{ 'Edit night' if night else 'Host a night' }}{% endblock %}
 {% block content %}
-<section class="s"><div class="wrap" style="max-width:760px">
-  <a class="sub" href="{{ url_for('nights.night_detail', night_id=night.night_id) if night else url_for('nights.list_nights') }}">← Back</a>
-  <div class="card pad gold-top" style="margin-top:10px">
-    <span class="kicker">{{ 'Edit' if night else 'New' }}</span>
-    <h2 class="page-title">{{ night.title if night else 'Host a game night' }}</h2>
-    {% if errors %}<p class="sub" style="color:var(--vermilion)">Please fix the fields marked below.</p>{% endif %}
+{% set back_url = url_for('nights.night_detail', night_id=night.night_id) if night else url_for('nights.list_nights') %}
+<section class="s open-form-page"><div class="wrap">
+  <a class="sub" href="{{ back_url }}">← Back</a>
+  <header class="open-form-head">
+    <h2 class="gp-title">{{ 'Edit game night' if night else 'Host a game night' }}</h2>
+    {% if night %}<p class="gp-by">{{ night.title }}</p>{% endif %}
+  </header>
 
-    <form method="post" class="form" novalidate>
-      {{ field('title', 'Title', values, errors, wide=true, attrs='maxlength="120" required') }}
-      <div class="field wide">
-        <label for="description">Description (optional)</label>
-        <textarea id="description" name="description" rows="3"
-                  style="width:100%;padding:11px 13px;border-radius:calc(var(--r) - 6px);border:1px solid var(--line-soft);background:rgba(5,9,35,.6);font:inherit;color:inherit">{{ values.get('description', '') }}</textarea>
+  <form method="post" class="open-form" novalidate>
+    <fieldset>
+      <legend>Night details</legend>
+      <div class="form">
+        {{ field('title', 'Title', values, errors, wide=true, attrs='maxlength="120" required') }}
+        <div class="field wide">
+          <label for="description">Description (optional)</label>
+          <textarea id="description" name="description" rows="3">{{ values.get('description', '') }}</textarea>
+        </div>
+        {{ field('venue_name', 'Venue', values, errors, attrs='maxlength="120" required') }}
+        {{ field('city', 'City', values, errors, attrs='maxlength="60" required') }}
+        {{ field('address', 'Address', values, errors, wide=true, attrs='maxlength="255" required') }}
       </div>
-      {{ field('venue_name', 'Venue', values, errors, attrs='maxlength="120" required') }}
-      {{ field('city', 'City', values, errors, attrs='maxlength="60" required') }}
-      {{ field('address', 'Address', values, errors, wide=true, attrs='maxlength="255" required') }}
-      {{ field('starts_at', 'Starts', values, errors, type='datetime-local', attrs='required') }}
-      {{ field('ends_at', 'Ends', values, errors, type='datetime-local', attrs='required') }}
-      {{ field('capacity', 'Capacity (you included)', values, errors, type='number', attrs='min="2" max="200" required') }}
-      <div></div>
+    </fieldset>
 
-      <div class="wide" style="margin-top:8px"><span class="kicker">Who can join (optional)</span></div>
-      {{ field('min_age', 'Minimum age', values, errors, type='number', attrs='min="0" max="120"') }}
-      {{ field('max_age', 'Maximum age', values, errors, type='number', attrs='min="0" max="120"') }}
-      {{ select('gender_restriction', 'Gender', values, errors, [('female', 'Women only'), ('male', 'Men only')], empty='Everyone') }}
-      {{ select('min_experience', 'Minimum experience', values, errors, [('beginner', 'Beginner'), ('intermediate', 'Intermediate'), ('expert', 'Expert')], empty='Any level') }}
-
-      <div class="wide" style="display:flex;gap:10px;margin-top:8px">
-        <button class="btn">{{ 'Save changes' if night else 'Create night' }}</button>
-        <a class="btn ghost" href="{{ url_for('nights.night_detail', night_id=night.night_id) if night else url_for('nights.list_nights') }}">Cancel</a>
+    <fieldset>
+      <legend>Time &amp; seats</legend>
+      <div class="form">
+        {{ field('starts_at', 'Starts', values, errors, type='datetime-local', attrs='required') }}
+        {{ field('ends_at', 'Ends', values, errors, type='datetime-local', attrs='required') }}
+        {{ field('capacity', 'Capacity (including you)', values, errors, type='number', attrs='min="2" max="200" required') }}
       </div>
-    </form>
-  </div>
+    </fieldset>
+
+    {% set limits = namespace(expand=false) %}
+    {% for name in ['min_age', 'max_age', 'gender_restriction', 'min_experience'] %}
+      {% if errors.get(name) or values.get(name) not in [none, ''] %}{% set limits.expand = true %}{% endif %}
+    {% endfor %}
+    <details class="open-form-disclosure"{% if limits.expand %} open{% endif %}>
+      <summary>Who can join (optional)</summary>
+      <div class="form">
+        {{ field('min_age', 'Minimum age', values, errors, type='number', attrs='min="0" max="120"') }}
+        {{ field('max_age', 'Maximum age', values, errors, type='number', attrs='min="0" max="120"') }}
+        {{ select('gender_restriction', 'Gender', values, errors, [('female', 'Women only'), ('male', 'Men only')], empty='Everyone') }}
+        {{ select('min_experience', 'Minimum experience', values, errors, [('beginner', 'Beginner'), ('intermediate', 'Intermediate'), ('expert', 'Expert')], empty='Any level') }}
+      </div>
+    </details>
+
+    <div class="open-form-actions">
+      <button class="btn">{{ 'Save changes' if night else 'Create night' }}</button>
+      <a class="btn ghost" href="{{ back_url }}">Cancel</a>
+    </div>
+  </form>
 </div></section>
 {% endblock %}

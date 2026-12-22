@@ -32,15 +32,31 @@
   </svg>
   <div class="wrap">
     <div>
-      <span class="kicker">İstanbul · Board game community</span>
       <h1 class="wordmark">Hanabi</h1>
       <h2>Bring the games.<br>We'll bring the <em>fireworks.</em></h2>
-      <p class="lead">Find a game night near you, reserve a seat at the table you want, and watch your wins light up the leaderboard.</p>
       <div class="cta">
+        {% if not g.user %}
         <a class="btn" href="{{ url_for('nights.list_nights') }}">Explore game nights</a>
-        <a class="btn ghost" href="{{ url_for('catalog.games') }}">Browse {{ stats.games }} games</a>
+        {% elif can_host %}
+        <a class="btn" href="{{ url_for('nights.new_night') }}">Create a night</a>
+        <a class="btn ghost" href="{{ url_for('nights.list_nights') }}">Explore &amp; join a night</a>
+        {% else %}
+        <a class="btn" href="{{ url_for('nights.list_nights') }}">Explore &amp; join a night</a>
+        <a class="btn ghost" href="{{ url_for('users.edit_profile') }}" title="Turn on hosting in your profile">Host a night</a>
+        {% endif %}
       </div>
     </div>
+    {% if g.user %}
+    {% from "_home_nights.html" import night_list %}
+    <aside class="home-panel" aria-label="Your upcoming nights">
+      {% if can_host or hosted %}
+      <h3>Nights you host</h3>
+      {{ night_list(hosted, "No nights planned yet.") }}
+      {% endif %}
+      <h3>Nights you joined</h3>
+      {{ night_list(joined, "You haven't joined a night yet.") }}
+    </aside>
+    {% endif %}
   </div>
 </header>
 {% endblock %}

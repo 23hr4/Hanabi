@@ -1,0 +1,5 @@
+{% macro rating_marks(count) -%}
+  <span class="ink-rating" role="img" aria-label="{{ count }} out of 5 stars">
+    {% for i in range(5) %}<i class="ink-star{% if i >= count %} is-dim{% endif %}" aria-hidden="true"></i>{% endfor %}
+  </span>
+{%- endmacro %}

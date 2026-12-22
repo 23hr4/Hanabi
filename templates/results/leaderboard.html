@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% from "_rating_marks.html" import rating_marks %}
 {% block title %}Leaderboard{% endblock %}
 {% block content %}
 <section class="s"><div class="wrap">
-  <div class="card pad gold-top">
-    <span class="kicker">Finalized sessions</span>
-    <h2 class="page-title">Leaderboard</h2>
-    <p class="sub">Top 20 players by points.</p>
+  <header class="surface-head"><h2 class="gp-title">Leaderboard</h2></header>
+  <section aria-labelledby="top-players">
+    <h3 id="top-players" class="gp-h">Top players</h3>
+    <p class="profile-note">Top 20 by points from finalized sessions.</p>
 
     <table class="tbl">
       <thead>
@@ -25,12 +26,11 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
+  </section>
 
-  <div class="card pad" style="margin-top: 24px;">
-    <span class="kicker">Host ratings</span>
-    <h3 class="page-title">Top hosts</h3>
-    <p class="sub">Best average stars, hosts with at least 5 ratings.</p>
+  <section class="profile-section" aria-labelledby="top-hosts">
+    <h3 id="top-hosts" class="gp-h">Top hosts</h3>
+    <p class="profile-note">Ranked by average rating, with at least 5 ratings.</p>
 
     <table class="tbl">
       <thead>
@@ -41,7 +41,7 @@
         <tr>
           <td>{{ loop.index }}</td>
           <td><a href="{{ url_for('users.view_profile', username=h.username, tab='host') }}"><b>@{{ h.username }}</b></a></td>
-          <td><span class="stars">{{ '★' * (h.avg_stars|round|int) }}{{ '☆' * (5 - (h.avg_stars|round|int)) }}</span> {{ h.avg_stars }}</td>
+          <td>{{ rating_marks(h.avg_stars|round|int) }} {{ h.avg_stars }}</td>
           <td>{{ h.rating_count }}</td>
         </tr>
         {% else %}
@@ -49,6 +49,6 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
+  </section>
 </div></section>
 {% endblock %}

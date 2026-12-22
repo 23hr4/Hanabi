@@ -1,53 +1,51 @@
 {% extends "base.html" %}
 {% block title %}Report a player{% endblock %}
 {% block content %}
-<section class="s"><div class="wrap">
-  <div class="card pad gold-top auth">
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-      <div>
-        <span class="kicker">Night {{ night.night_id }}</span>
-        <h2 class="page-title">Report a player</h2>
-      </div>
-      <a class="btn sm ghost" href="{{ url_for('nights.night_detail', night_id=night.night_id) }}">Back to the night</a>
-    </div>
-    <p class="sub">Only admins can see reports.</p>
+<section class="s open-form-page"><div class="wrap">
+  <a class="btn sm ghost" href="{{ url_for('nights.night_detail', night_id=night.night_id) }}">Back to the night</a>
+  <header class="open-form-head">
+    <h2 class="gp-title">Report a player</h2>
+    <p class="gp-by">Only admins can see reports.</p>
+  </header>
 
-    {% if others %}
-    <form class="form" method="post" novalidate>
-      <div class="field wide {{ 'bad' if errs.reported_id }}">
-        <label for="reported_id">Player</label>
-        <select id="reported_id" name="reported_id">
-          <option value="">Choose…</option>
-          {% for o in others %}
-          <option value="{{ o.user_id }}" {{ 'selected' if form.reported_id == o.user_id|string }}>{{ o.username }}</option>
-          {% endfor %}
-        </select>
-        {% if errs.reported_id %}<div class="err">{{ errs.reported_id }}</div>{% endif %}
-      </div>
+  {% if others %}
+  <form class="open-form" method="post" novalidate>
+    <fieldset>
+      <legend>Report details</legend>
+      <div class="form">
+        <div class="field{{ ' bad' if errs.reported_id }}">
+          <label for="reported_id">Player</label>
+          <select id="reported_id" name="reported_id">
+            <option value="">Choose…</option>
+            {% for o in others %}
+            <option value="{{ o.user_id }}" {{ 'selected' if form.reported_id == o.user_id|string }}>{{ o.username }}</option>
+            {% endfor %}
+          </select>
+          {% if errs.reported_id %}<div class="err">{{ errs.reported_id }}</div>{% endif %}
+        </div>
 
-      <div class="field wide {{ 'bad' if errs.reason }}">
-        <label for="reason">Reason</label>
-        <select id="reason" name="reason">
-          <option value="">Choose…</option>
-          {% for r in reasons %}
-          <option value="{{ r }}" {{ 'selected' if form.reason == r }}>{{ r.replace('_', ' ')|capitalize }}</option>
-          {% endfor %}
-        </select>
-        {% if errs.reason %}<div class="err">{{ errs.reason }}</div>{% endif %}
-      </div>
+        <div class="field{{ ' bad' if errs.reason }}">
+          <label for="reason">Reason</label>
+          <select id="reason" name="reason">
+            <option value="">Choose…</option>
+            {% for r in reasons %}
+            <option value="{{ r }}" {{ 'selected' if form.reason == r }}>{{ r.replace('_', ' ')|capitalize }}</option>
+            {% endfor %}
+          </select>
+          {% if errs.reason %}<div class="err">{{ errs.reason }}</div>{% endif %}
+        </div>
 
-      <div class="field wide {{ 'bad' if errs.description }}">
-        <label for="description">What happened?</label>
-        <textarea id="description" name="description" rows="5"
-                  style="width:100%; padding:11px 13px; border-radius:8px; border:1px solid var(--line-soft); background:rgba(5,9,35,.6); color:inherit; font:inherit;">{{ form.description }}</textarea>
-        {% if errs.description %}<div class="err">{{ errs.description }}</div>{% endif %}
+        <div class="field wide{{ ' bad' if errs.description }}">
+          <label for="description">What happened?</label>
+          <textarea id="description" name="description" rows="5">{{ form.description }}</textarea>
+          {% if errs.description %}<div class="err">{{ errs.description }}</div>{% endif %}
+        </div>
       </div>
-
-      <div class="wide"><button class="btn">Send report</button></div>
-    </form>
-    {% else %}
-      <p>There are no other players in this night.</p>
-    {% endif %}
-  </div>
+    </fieldset>
+    <div class="open-form-actions"><button class="btn">Send report</button></div>
+  </form>
+  {% else %}
+  <p class="gp-by">There are no other players in this night.</p>
+  {% endif %}
 </div></section>
 {% endblock %}
