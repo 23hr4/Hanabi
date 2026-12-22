@@ -319,6 +319,8 @@ def _read_session_form(form, night, copies, session_id=None):
     d["capacity"] = _read_int(form, "capacity", 1, high, errors)
     if copy and "capacity" in errors and d["capacity"] is not None and d["capacity"] > high:
         errors["capacity"] = f"At most {high} ({copy['name']} is for up to {copy['max_players']} players)."
+    if copy and d["capacity"] is not None and d["capacity"] < copy["min_players"]:
+        errors["capacity"] = f"At least {copy['min_players']} ({copy['name']} needs {copy['min_players']} or more players)."
 
     if session_id is not None and d["capacity"] is not None and "capacity" not in errors:
         taken = query("SELECT COUNT(*) AS n FROM session_seats WHERE session_id = %s AND status = 'reserved'",
