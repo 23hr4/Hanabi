@@ -18,6 +18,7 @@ def connect():
         user=os.getenv("DB_USER", "postgres"),
         password=os.getenv("DB_PASSWORD", ""),
         cursor_factory=psycopg2.extras.RealDictCursor,  # rows come back as dicts: row["name"]
+        options="-c timezone=Europe/Istanbul",  # CURRENT_TIMESTAMP in Turkish time, like the app
     )
 
 
