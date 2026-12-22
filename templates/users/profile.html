@@ -1,141 +1,158 @@
 {% extends "base.html" %}
+{% macro rating_marks(count) -%}
+  <span class="ink-rating" role="img" aria-label="{{ count }} out of 5 stars">
+    {% for i in range(5) %}<i class="ink-star{% if i >= count %} is-dim{% endif %}" aria-hidden="true"></i>{% endfor %}
+  </span>
+{%- endmacro %}
 {% block title %}{{ user.username }}{% endblock %}
 {% block content %}
-<section class="s"><div class="wrap">
-
-  <div class="card pad gold-top">
-    <div class="pf-head">
-      <div class="pf-av">{% if user.photo_url %}<img src="{{ user.photo_url }}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createElement('div'))">{% else %}<div></div>{% endif %}</div>
-      <div>
-        <span class="kicker">{{ user.experience_level|capitalize }} player{{ ' · Host' if user.hosting_enabled }}</span>
-        <h2 class="page-title">{{ user.full_name }}</h2>
-        <p class="sub">@{{ user.username }} · member since {{ user.created_at.strftime('%B %Y') }}</p>
-      </div>
-      {% if is_me %}<a class="btn ghost sm pf-edit" href="{{ url_for('users.edit_profile') }}">Edit profile</a>{% endif %}
+{% set suits = ['red', 'yellow', 'green', 'blue', 'white'] %}
+<section class="s profile-page"><div class="wrap">
+  <header class="profile-header">
+    <div class="profile-portrait" aria-hidden="true">
+      <img class="gc-suit" src="{{ url_for('static', filename='img/icon_dragonfly.svg') }}" alt="">
+      <span class="profile-initial">{{ user.full_name[0]|upper }}</span>
+      {% if user.photo_url %}<img class="profile-photo" src="{{ user.photo_url }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
     </div>
-    {% if user.bio %}<p style="margin-top:14px">{{ user.bio }}</p>{% endif %}
+    <div class="profile-identity">
+      <div class="profile-name">
+        <div>
+          <h2 class="gp-title">{{ user.full_name }}</h2>
+          <p class="gp-by">@{{ user.username }} · {{ user.experience_level|capitalize }}</p>
+        </div>
+        {% if is_me %}<a class="btn ghost sm" href="{{ url_for('users.edit_profile') }}">Edit profile</a>{% endif %}
+      </div>
+      {% if user.bio %}<p class="gp-desc">{{ user.bio }}</p>{% endif %}
 
-    {% if user.hosting_enabled %}
-    <nav class="seg tabs">
-      <a class="{{ 'on' if tab == 'player' }}" href="{{ url_for('users.view_profile', username=user.username) }}">Player</a>
-      <a class="{{ 'on' if tab == 'host' }}" href="{{ url_for('users.view_profile', username=user.username, tab='host') }}">Host</a>
-    </nav>
-    {% endif %}
-  </div>
+      {% if tab == 'player' %}
+      <dl class="gp-facts profile-facts">
+        <div class="profile-lead"><dt>Total points</dt><dd>{{ stats.points|int }}</dd></div>
+        <div><dt>Wins</dt><dd>{{ stats.wins }}</dd></div>
+        <div><dt>Games played</dt><dd>{{ stats.played }}</dd></div>
+        <div><dt>Nights played</dt><dd>{{ stats.nights }}</dd></div>
+      </dl>
+      {% else %}
+      <dl class="gp-facts profile-facts">
+        <div class="profile-lead"><dt>Host rating{% if host.rating %} · {{ host.rating.rating_count }} rating{{ 's' if host.rating.rating_count != 1 }}{% endif %}</dt>
+          <dd>{% if host.rating %}{{ host.rating.avg_stars }} <span class="ink-star" aria-label="out of 5" role="img"></span>{% else %}—{% endif %}</dd>
+        </div>
+        <div><dt>Nights hosted</dt><dd>{{ host.counts.hosted }}</dd></div>
+        <div><dt>Completed</dt><dd>{{ host.counts.completed }}</dd></div>
+        <div><dt>Upcoming</dt><dd>{{ host.counts.upcoming }}</dd></div>
+      </dl>
+      {% endif %}
+
+      {% if user.hosting_enabled %}
+      <nav class="profile-tabs" aria-label="Profile views">
+        <a class="hn-text" {% if tab == 'player' %}aria-current="page"{% endif %} href="{{ url_for('users.view_profile', username=user.username) }}">Player</a>
+        <a class="hn-text" {% if tab == 'host' %}aria-current="page"{% endif %} href="{{ url_for('users.view_profile', username=user.username, tab='host') }}">Host</a>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
 
   {% if tab == 'player' %}
-  <div class="profile-grid" style="margin-top:22px">
-    <div class="card pad">
-      <h4>Player stats</h4>
-      <p class="sub">Finalized sessions only; cancelled nights and sessions are not counted.</p>
-      <div class="stats" style="margin-top:12px">
-        <div class="stat"><b>{{ stats.points|int }}</b><span>total points</span></div>
-        <div class="stat"><b>{{ stats.wins }}</b><span>wins</span></div>
-        <div class="stat"><b>{{ stats.played }}</b><span>games played</span></div>
+  <div class="profile-columns">
+    <section aria-labelledby="profile-recent">
+      <div class="gp-h profile-section-head">
+        <h3 id="profile-recent">Recent games</h3>
+        {% if is_me %}<a class="sub" href="{{ url_for('nights.history') }}">Full history →</a>{% endif %}
       </div>
-      <div class="stats" style="margin-top:10px">
-        <div class="stat"><b>{{ stats.nights }}</b><span>nights played</span></div>
-        <div class="stat"><b>{{ streak.current_streak }}</b><span>current streak</span></div>
-        <div class="stat"><b>{{ streak.longest_streak }}</b><span>longest streak</span></div>
-      </div>
-      <div class="streak" title="Current streak: {{ streak.current_streak }} night{{ 's' if streak.current_streak != 1 }}">
-        {% for i in range(10) %}<i class="{{ 'on' if i < streak.current_streak }}"></i>{% endfor %}
-      </div>
-      <p class="sub" style="margin-top:8px">
-        {% if streak.last_attended_on %}Last night attended: {{ streak.last_attended_on.strftime('%d %b %Y') }}.{% else %}No nights attended yet.{% endif %}
-        A streak goes on while there are at most 30 days between two nights.
-      </p>
-    </div>
-
-    <div class="card pad">
-      <h4>Recent games{% if is_me %} <a class="sub" style="float:right;font-weight:normal" href="{{ url_for('nights.history') }}">Full history →</a>{% endif %}</h4>
       {% if recent %}
-      <table class="tbl" style="margin-top:10px">
-        <tr><th>Date</th><th>Game</th><th>Rank</th><th>Points</th></tr>
+      <ul class="activity-list">
         {% for r in recent %}
-        <tr>
-          <td>{{ r.starts_at.strftime('%d %b %Y') }}</td>
-          <td><a href="{{ url_for('catalog.game_detail', game_id=r.game_id) }}">{{ r.game }}</a></td>
-          <td>{{ r.final_rank or '–' }}{{ ' 🏆' if r.is_winner }}</td>
-          <td>{{ r.points_awarded|int }}</td>
-        </tr>
+        <li class="activity-row" data-suit="{{ suits[r.game_id % 5] }}">
+          <time class="activity-date" datetime="{{ r.starts_at.strftime('%Y-%m-%d') }}"><b>{{ r.starts_at.day }}</b><small>{{ r.starts_at.strftime('%b %Y') }}</small></time>
+          <div class="activity-title"><a href="{{ url_for('catalog.game_detail', game_id=r.game_id) }}">{{ r.game }}</a></div>
+          <div class="activity-result">
+            {% if r.is_winner %}<i class="ink-trophy" role="img" aria-label="Winner"></i>{% endif %}
+            {% if r.final_rank %}<span>Rank {{ r.final_rank }}</span>{% endif %}
+            <strong>{{ r.points_awarded|int }} pts</strong>
+          </div>
+        </li>
         {% endfor %}
-      </table>
-      {% else %}<p class="sub">No finished games yet.</p>{% endif %}
-    </div>
+      </ul>
+      {% else %}<p class="profile-note">No finished games yet.</p>{% endif %}
+    </section>
+
+    <section aria-labelledby="profile-streak">
+      <h3 class="gp-h" id="profile-streak">Attendance streak</h3>
+      <dl class="profile-streak">
+        <div><dt>Current</dt><dd>{{ streak.current_streak }}</dd></div>
+        <div><dt>Longest</dt><dd>{{ streak.longest_streak }}</dd></div>
+      </dl>
+      <div class="profile-sparks" aria-hidden="true">
+        {% for i in range(10) %}<i{% if i < streak.current_streak %} class="lit"{% endif %}></i>{% endfor %}
+      </div>
+      {% if streak.last_attended_on %}<p class="profile-note">Last attended {{ streak.last_attended_on.strftime('%d %b %Y') }}</p>{% endif %}
+    </section>
   </div>
 
   {% if is_me %}
-  <div class="card pad" style="margin-top:22px">
-    <h4>Rate your hosts</h4>
-    <p class="sub">Completed nights you played at. You can rate each host once and change or delete it later.</p>
+  <section class="profile-section" aria-labelledby="profile-rate">
+    <h3 class="gp-h" id="profile-rate">Rate your hosts</h3>
     {% if to_rate %}
-    <table class="tbl" style="margin-top:10px">
-      <tr><th>Date</th><th>Night</th><th>Host</th><th>Your rating</th><th></th></tr>
-      {% for n in to_rate %}
-      <tr>
-        <td>{{ n.starts_at.strftime('%d %b %Y') }}</td>
-        <td>{{ n.title }}</td>
-        <td><a href="{{ url_for('users.view_profile', username=n.host_username, tab='host') }}">@{{ n.host_username }}</a></td>
-        <td>{% if n.stars %}<span class="stars">{{ '★' * n.stars }}{{ '☆' * (5 - n.stars) }}</span>{% else %}<span class="sub">not rated</span>{% endif %}</td>
-        <td><a class="btn {{ 'ghost' if n.stars }} sm" href="{{ url_for('users.rate_host', night_id=n.night_id) }}">{{ 'Edit' if n.stars else 'Rate' }}</a></td>
-      </tr>
-      {% endfor %}
-    </table>
-    {% else %}<p class="sub">Nothing to rate yet: play at a night and check in.</p>{% endif %}
-  </div>
-  {% endif %}
-
-  {% else %}
-  <div class="profile-grid" style="margin-top:22px">
-    <div class="card pad">
-      <h4>Host rating</h4>
-      {% if host.rating %}
-      <p style="margin-top:8px"><span class="stars" style="font-size:22px">{{ '★' * (host.rating.avg_stars|round|int) }}{{ '☆' * (5 - (host.rating.avg_stars|round|int)) }}</span>
-        <b style="font-size:22px">{{ host.rating.avg_stars }}</b> <span class="sub">/ 5 from {{ host.rating.rating_count }} rating{{ 's' if host.rating.rating_count != 1 }}</span></p>
-      {% else %}<p class="sub">No ratings yet.</p>{% endif %}
-      <div class="stats" style="margin-top:14px">
-        <div class="stat"><b>{{ host.counts.hosted }}</b><span>nights hosted</span></div>
-        <div class="stat"><b>{{ host.counts.completed }}</b><span>completed</span></div>
-        <div class="stat"><b>{{ host.counts.upcoming }}</b><span>upcoming</span></div>
-      </div>
-
-      <h4 style="margin-top:22px">Games ({{ host.games|length }})</h4>
-      {% if host.games %}
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-        {% for ga in host.games %}<a class="chip c{{ loop.index0 % 5 }}" href="{{ url_for('catalog.game_detail', game_id=ga.game_id) }}">{{ ga.name }}</a>{% endfor %}
-      </div>
-      {% else %}<p class="sub">No games in the library yet.</p>{% endif %}
-    </div>
-
-    <div class="card pad">
-      <h4>Nights</h4>
-      {% if host.nights %}
-      <table class="tbl" style="margin-top:10px">
-        <tr><th>Date</th><th>Night</th><th>City</th><th>Players</th><th>Status</th></tr>
-        {% for n in host.nights %}
+    <table class="tbl" aria-labelledby="profile-rate">
+      <thead><tr><th scope="col">Date</th><th scope="col">Night</th><th scope="col">Host</th><th scope="col">Your rating</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {% for n in to_rate %}
         <tr>
           <td>{{ n.starts_at.strftime('%d %b %Y') }}</td>
           <td>{{ n.title }}</td>
-          <td>{{ n.city }}</td>
-          <td>{{ n.joined }}/{{ n.capacity }}</td>
-          <td>{{ n.status }}</td>
+          <td><a href="{{ url_for('users.view_profile', username=n.host_username, tab='host') }}">@{{ n.host_username }}</a></td>
+          <td>{% if n.stars %}{{ rating_marks(n.stars) }}{% else %}—{% endif %}</td>
+          <td><a class="btn {{ 'ghost' if n.stars }} sm" href="{{ url_for('users.rate_host', night_id=n.night_id) }}">{{ 'Edit' if n.stars else 'Rate' }}</a></td>
         </tr>
         {% endfor %}
-      </table>
-      {% else %}<p class="sub">No nights hosted yet.</p>{% endif %}
-
-      <h4 style="margin-top:22px">Latest ratings</h4>
-      {% for r in host.ratings %}
-      <div style="padding:10px 0;border-bottom:1px solid var(--line-soft)">
-        <span class="stars">{{ '★' * r.stars }}{{ '☆' * (5 - r.stars) }}</span>
-        <span class="sub">by {{ r.rater_username }} · {{ r.night_title }} · {{ r.created_at.strftime('%d %b %Y') }}{{ ' (edited)' if r.updated_at }}</span>
-        {% if r.comment %}<p style="margin-top:4px">{{ r.comment }}</p>{% endif %}
-      </div>
-      {% else %}<p class="sub">No ratings yet.</p>{% endfor %}
-    </div>
-  </div>
+      </tbody>
+    </table>
+    {% else %}<p class="profile-note">No nights to rate yet.</p>{% endif %}
+  </section>
   {% endif %}
 
+  {% else %}
+  <div class="profile-columns">
+    <section aria-labelledby="profile-nights">
+      <h3 class="gp-h" id="profile-nights">Hosted nights</h3>
+      {% if host.nights %}
+      <ul class="activity-list">
+        {% for n in host.nights %}
+        <li class="activity-row" data-suit="{{ suits[n.night_id % 5] }}">
+          <time class="activity-date" datetime="{{ n.starts_at.strftime('%Y-%m-%d') }}"><b>{{ n.starts_at.day }}</b><small>{{ n.starts_at.strftime('%b %Y') }}</small></time>
+          <div class="activity-title"><a href="{{ url_for('nights.night_detail', night_id=n.night_id) }}">{{ n.title }}</a><small>{{ n.city }}</small></div>
+          <div class="activity-result"><span>{{ n.status|capitalize }}</span><strong>{{ n.joined }}/{{ n.capacity }}</strong></div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="profile-note">No nights hosted yet.</p>{% endif %}
+    </section>
+
+    <section aria-labelledby="profile-games">
+      <h3 class="gp-h" id="profile-games">Game library</h3>
+      {% if host.games %}
+      <ul class="profile-library">
+        {% for ga in host.games %}
+        <li data-suit="{{ suits[ga.game_id % 5] }}"><a href="{{ url_for('catalog.game_detail', game_id=ga.game_id) }}">{{ ga.name }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="profile-note">No games in the library yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <section class="profile-section" aria-labelledby="profile-reviews">
+    <h3 class="gp-h" id="profile-reviews">Latest ratings</h3>
+    {% if host.ratings %}
+    <ul class="profile-reviews">
+      {% for r in host.ratings %}
+      <li>
+        <strong>@{{ r.rater_username }}</strong> {{ rating_marks(r.stars) }}
+        {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+        <p class="profile-note">{{ r.night_title }} · {{ r.created_at.strftime('%d %b %Y') }}{{ ' (edited)' if r.updated_at }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="profile-note">No ratings yet.</p>{% endif %}
+  </section>
+  {% endif %}
 </div></section>
 {% endblock %}
