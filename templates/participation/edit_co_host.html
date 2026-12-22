@@ -3,18 +3,21 @@
 {% block title %}Edit co-host duties{% endblock %}
 {% block content %}
 {% set night_url = url_for('nights.night_detail', night_id=co_host.night_id) %}
-<section class="s"><div class="wrap" style="max-width:760px">
+<section class="s open-form-page"><div class="wrap">
   <a class="hn-text" href="{{ night_url }}">← {{ co_host.title }}</a>
-  <div class="card pad gold-top" style="margin-top:10px">
-    <h2 class="page-title">Edit co-host duties</h2>
-    <p class="sub">{{ co_host.username }}</p>
-    <form method="post" class="form">
+  <header class="open-form-head">
+    <h2 class="gp-title">Edit co-host duties</h2>
+    <p class="gp-by">@{{ co_host.username }}</p>
+  </header>
+  <form method="post" class="open-form">
+    <fieldset>
+      <legend>Responsibilities</legend>
       {{ duty_fields(co_host.provides_venue, co_host.brings_games, co_host.manages_sessions) }}
-      <div class="wide" style="display:flex;gap:10px;margin-top:8px">
-        <button class="btn hn-primary" type="submit">Save changes</button>
-        <a class="btn hn-secondary" href="{{ night_url }}">Cancel</a>
-      </div>
-    </form>
-  </div>
+    </fieldset>
+    <div class="open-form-actions">
+      <button class="btn hn-primary" type="submit">Save changes</button>
+      <a class="btn hn-secondary" href="{{ night_url }}">Cancel</a>
+    </div>
+  </form>
 </div></section>
 {% endblock %}

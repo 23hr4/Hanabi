@@ -626,3 +626,24 @@ body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(3) td:first-child { 
   .profile-page .activity-row { grid-template-columns: 44px minmax(0, 1fr); gap: 3px 10px; }
   .profile-page .activity-result { grid-column: 2; justify-content: start; }
 }
+
+/* Open forms: grouped fields on the page, with shared Hanabi controls. */
+.open-form-page .wrap { max-width: 790px; }
+.open-form-head { margin: 14px 0 24px; }
+.open-form-head .gp-title { margin-top: 0; }
+.open-form fieldset { min-width: 0; border: 0; }
+.open-form fieldset + fieldset { border-top: 1px solid var(--line-soft); margin-top: 18px; padding-top: 14px; }
+.open-form fieldset legend { float: left; width: 100%; margin-bottom: 9px; font: 700 21px/1.2 var(--font-head); }
+.open-form fieldset > :not(legend) { clear: both; }
+.open-form fieldset .form { margin-top: 0; }
+.open-form .field textarea { display: block; }
+.open-form-disclosure { border-block: 1px solid var(--line-soft); margin-top: 18px; }
+.open-form-disclosure summary { padding-block: 10px; cursor: pointer; font-weight: 700; }
+.open-form-disclosure summary::marker { color: var(--gold); }
+.open-form-disclosure .form { margin: 0 0 14px; }
+.open-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.open-form .star-input label { display: grid; place-items: center; width: 44px; height: 44px; }
+.open-form .star-input .ink-star { width: 25px; height: 25px; background: currentColor; }
+.open-form .star-input label:not(:hover) { color: var(--faint); }
+.open-form .star-input input:checked ~ label, .open-form .star-input label:hover,
+.open-form .star-input label:hover ~ label { color: var(--gold); }
