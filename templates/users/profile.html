@@ -14,7 +14,7 @@
       <div class="profile-name">
         <div>
           <h2 class="gp-title">{{ user.full_name }}</h2>
-          <p class="gp-by">@{{ user.username }} · {{ user.experience_level|capitalize }}</p>
+          <p class="gp-by">@{{ user.username }} · {{ user.experience_level|capitalize }} · Member since {{ user.created_at.strftime('%B %Y') }}</p>
         </div>
         {% if is_me %}<a class="btn ghost sm" href="{{ url_for('users.edit_profile') }}">Edit profile</a>{% endif %}
       </div>

@@ -33,7 +33,7 @@
       <time class="activity-date" datetime="{{ r.starts_at.strftime('%Y-%m-%d') }}"><b>{{ r.starts_at.day }}</b><small>{{ r.starts_at.strftime('%b %Y') }}</small></time>
       <div class="activity-title">
         <a href="{{ url_for('catalog.game_detail', game_id=r.game_id) }}">{{ r.game }}</a>
-        <small><a href="{{ url_for('nights.night_detail', night_id=r.night_id) }}">{{ r.night_title }}</a></small>
+        <small><a href="{{ url_for('nights.night_detail', night_id=r.night_id) }}">{{ r.night_title }}</a> · by {{ r.host_username }}</small>
       </div>
       {% if r.attendance == 'no_show' %}
       <div class="activity-result">No-show</div>

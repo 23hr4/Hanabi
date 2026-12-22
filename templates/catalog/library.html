@@ -25,6 +25,7 @@
       <div class="gc-body">
         <h3 id="copy-{{ c.owned_game_id }}"><a href="{{ url_for('catalog.game_detail', game_id=c.game_id) }}">{{ c.name }}</a></h3>
         <p class="gc-meta"><span>{{ c.min_players }}{% if c.max_players != c.min_players %}–{{ c.max_players }}{% endif %} players</span><span>{{ c.avg_play_time_min }} min</span></p>
+        <p class="gc-meta">Added {{ c.added_at.strftime('%d %b %Y') }}</p>
       </div>
       <div class="library-controls">
         <form class="library-fields" id="library-edit-{{ c.owned_game_id }}" method="post" action="{{ url_for('catalog.library_edit', owned_game_id=c.owned_game_id) }}">

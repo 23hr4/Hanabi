@@ -5,7 +5,7 @@
   <a class="btn ghost sm" href="{{ url_for('users.view_profile', username=g.user.username) }}">← My profile</a>
   <header class="open-form-head">
     <h2 class="gp-title">{{ 'Edit your rating' if mine else 'Rate the host' }}</h2>
-    <p class="gp-by">{{ night.title }} · <a class="link" href="{{ url_for('users.view_profile', username=night.host_username) }}">@{{ night.host_username }}</a></p>
+    <p class="gp-by">{{ night.title }} · {{ night.starts_at.strftime('%d %b %Y') }} · <a class="link" href="{{ url_for('users.view_profile', username=night.host_username) }}">@{{ night.host_username }}</a></p>
   </header>
   {% if blocked %}
   <p class="flash error">{{ blocked }}</p>

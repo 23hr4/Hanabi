@@ -17,6 +17,7 @@
     </fieldset>
     <fieldset>
       <legend>Play details</legend>
+      <p class="profile-note" style="margin-bottom:16px">Points per win come from the play time: minutes / 30 × 10, rounded (at least 3).</p>
       <div class="form">
         {{ field('min_players', 'Min players', values, errors, type='number', attrs='min="1" max="99" required') }}
         {{ field('max_players', 'Max players', values, errors, type='number', attrs='min="1" max="99" required') }}
