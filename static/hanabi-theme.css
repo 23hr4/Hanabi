@@ -238,3 +238,72 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .hn-cal-days button:disabled { color: #ffffff38; cursor: default; }
 .hn-cal-days button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .hn-cal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* ================= Catalog ================= */
+.catalog-filters { display: grid; grid-template-columns: minmax(200px, 1.6fr) minmax(170px, 1.2fr) minmax(110px, .7fr) minmax(160px, 1fr) auto; gap: 12px; align-items: start; }
+.catalog-filters .field { margin: 0; min-width: 0; }
+.catalog-filters .field input { min-width: 0; height: 46px; }
+.catalog-filters .filter-actions { display: flex; gap: 8px; }
+.catalog-filters .filter-actions .btn { min-height: 46px; }
+@media (max-width: 900px) { .catalog-filters { grid-template-columns: 1fr 1fr; } .catalog-filters .field:first-child { grid-column: 1 / -1; } }
+.catalog-count { margin: 22px 0 14px; font-size: 13px; color: var(--muted); }
+
+/* suit colours shared by the trending strip and the game cards */
+:is(.trend-games, .trend-cats, .game-deck) [data-suit="red"]    { --ink: #ff626d; --fw: url("img/firework_peony_red.svg"); }
+:is(.trend-games, .trend-cats, .game-deck) [data-suit="yellow"] { --ink: #f2d21b; --fw: url("img/firework_ring_yellow.svg"); }
+:is(.trend-games, .trend-cats, .game-deck) [data-suit="green"]  { --ink: #2fbf6a; --fw: url("img/firework_peony_green.svg"); }
+:is(.trend-games, .trend-cats, .game-deck) [data-suit="blue"]   { --ink: #1aa3e8; --fw: url("img/firework_chrysanthemum_blue.svg"); }
+:is(.trend-games, .trend-cats, .game-deck) [data-suit="white"]  { --ink: #ffffff; --fw: url("img/firework_chrysanthemum_white.svg"); }
+
+/* Trending: ranked tiles on a night-sky strip, hot categories as firework chips */
+.trending { margin-top: 26px; padding: 18px 20px 16px; border: 1px solid var(--line-soft); border-radius: 13px;
+  background: radial-gradient(ellipse 70% 120% at 15% 0%, #2a3478 0%, transparent 60%), radial-gradient(ellipse 60% 120% at 90% 100%, #33275a 0%, transparent 70%), #0d1442; }
+.trending h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font: 700 22px/1.2 var(--font-head); }
+.trending h3 span { font: 600 11px/1 var(--font-body); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.trend-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.trend-games a { position: relative; display: flex; align-items: center; gap: 12px; height: 100%; padding: 12px 12px 12px 10px; overflow: hidden; color: var(--text); text-decoration: none;
+  border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff08; transition: border-color .2s, background .2s, transform .2s; isolation: isolate; }
+.trend-games a::after { content: ""; position: absolute; z-index: -1; right: -26px; top: 50%; width: 90px; height: 90px; translate: 0 -50%; background: var(--fw) center / contain no-repeat; opacity: .28; transition: opacity .2s, transform .4s; }
+.trend-games a:hover { border-color: color-mix(in srgb, var(--ink) 55%, transparent); background: #ffffff10; transform: translateY(-2px); }
+.trend-games a:hover::after { opacity: .5; transform: rotate(20deg); }
+.trend-games b { flex: none; width: 30px; font: 400 34px/1 Shojumaru, serif; color: var(--ink); transform: scaleX(.85); text-align: center; text-shadow: 0 2px 10px #0008; }
+.trend-games span { display: grid; min-width: 0; }
+.trend-games strong { font: 700 15px/1.2 var(--font-head); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.trend-games small { margin-top: 3px; font-size: 12px; color: var(--muted); }
+.trend-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.trend-cats a { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 8px; font-size: 13px; color: var(--text); text-decoration: none; border: 1px solid #ffffff1f; border-radius: 99px; transition: border-color .2s; }
+.trend-cats a::before { content: ""; width: 16px; height: 16px; background: var(--ink); mask: var(--hn-mini-ring) center / contain no-repeat; }
+.trend-cats a[data-suit="red"]::before, .trend-cats a[data-suit="green"]::before { mask-image: var(--hn-mini-peony); }
+.trend-cats a[data-suit="blue"]::before, .trend-cats a[data-suit="white"]::before { mask-image: var(--hn-mini-chrysanthemum); }
+.trend-cats a span { color: var(--muted); font-size: 12px; }
+.trend-cats a:hover { border-color: var(--ink); }
+@media (max-width: 1000px) { .trend-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Game cards: a Hanabi card with the win points as its corner value (upright and upside down),
+   the box art as a small framed tile in the middle of the suit's firework, and the details along the bottom.
+   The catalog only has 64px BGG thumbnails, so the tile shows them at their real size instead of stretching them. */
+.game-deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; }
+.game-card, .gc-body { min-width: 0; }
+.game-card { position: relative; isolation: isolate; display: flex; flex-direction: column; aspect-ratio: 5 / 7; overflow: hidden; padding: 14px 16px 15px; color: var(--text); text-decoration: none;
+  border-radius: 13px; box-shadow: 0 5px 13px #04071580; transition: transform .23s, box-shadow .23s;
+  background: radial-gradient(ellipse 94% 76% at 50% 46%, #1d6fa3 0%, #22508c 30%, #2d336f 65%, #33275a 100%); }
+.game-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 52%, #19132c99 66%, #1d1634f2 84%); }
+.game-card:is(:hover, :focus-visible) { transform: translateY(-4px); box-shadow: 0 12px 22px #040715b0; }
+.game-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.gc-corner { position: absolute; top: 12px; left: 14px; display: grid; justify-items: center; color: var(--ink); text-shadow: 0 1px 3px #0d0a24; }
+.gc-corner b { font: 400 30px/1 Shojumaru, serif; transform: scaleX(.85); }
+.gc-corner small { margin-top: -1px; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #eee8ff; }
+.gc-suit { position: absolute; top: 16px; right: 16px; width: 18px; height: 18px; filter: brightness(0) invert(.86) drop-shadow(0 1px 2px #0d0a24); }
+.gc-art { position: relative; flex: 1; display: grid; place-items: center; margin: 18px 0 4px; }
+.gc-art::before { content: ""; position: absolute; inset: -6%; z-index: -1; background: var(--fw) center / contain no-repeat; transition: transform .6s ease-out, opacity .3s; opacity: .9; }
+.game-card:hover .gc-art::before { transform: rotate(14deg) scale(1.05); opacity: 1; }
+.gc-tile { position: relative; display: grid; place-items: center; width: 70px; height: 70px; padding: 3px; border-radius: 9px; background: #f4e7ce; box-shadow: 0 0 0 3px #19132c, 0 0 0 4px color-mix(in srgb, var(--ink) 70%, transparent), 0 8px 18px #0009; }
+.gc-tile i { font: 800 30px/1 var(--font-head); font-style: normal; color: #2d336f; }
+.gc-tile img { position: absolute; inset: 3px; width: 64px; height: 64px; object-fit: contain; border-radius: 6px; background: #f4e7ce; }
+.gc-body { display: grid; gap: 4px; position: relative; padding-top: 10px; }
+.gc-body::before { content: ""; position: absolute; top: 0; left: 2px; right: 2px; height: 1px; background: #d3c9e06b; }
+.gc-body strong { font: 700 17px/1.18 var(--font-head); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #d9d4e5; }
+.gc-meta span + span::before { content: "·"; margin-right: 10px; color: var(--ink); }
+.gc-cats { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .game-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .game-card { padding: 12px; } .gc-body strong { font-size: 15px; } }
