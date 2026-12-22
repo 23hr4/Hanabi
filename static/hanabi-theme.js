@@ -107,6 +107,10 @@
       if (!menu.hidden) return;
       menu.hidden = false;
       wrap.classList.add('is-open');
+      // open upward when the menu would run past the bottom of the window and there is more room above
+      wrap.classList.remove('drop-up');
+      const box = button.getBoundingClientRect(), need = menu.offsetHeight + 12;
+      if (box.bottom + need > innerHeight && box.top > innerHeight - box.bottom) wrap.classList.add('drop-up');
       button.setAttribute('aria-expanded', 'true');
       if (search) { search.value = ''; }
       filter();
@@ -157,31 +161,70 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 
-/* Hanabi calendar for <input type="date" data-hn-date>: the input becomes a hidden field and a button opens a
-   month calendar (theme kit "date picker"). Past days, and days outside a linked From/To pair, can't be picked. */
+/* Hanabi calendar for every <input type="date"> and <input type="datetime-local"> on the site.
+   The input becomes a hidden field (same name and value format, so forms and server validation are unchanged)
+   and a button opens a month calendar with month/year jumps; date-time fields also get a time row.
+   Rules: birth dates (autocomplete="bday") can't be in the future; other fields can't be in the past.
+   Linked pairs keep their order: date_from/date_to (data-after/data-before) and Starts -> Ends in the same form. */
 (() => {
-  const fmt = { day: 'numeric', month: 'short', year: 'numeric' };
   const pad = n => String(n).padStart(2, '0');
   const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const parse = v => (v ? new Date(v + 'T12:00:00') : null);
-  let dialog, current, shown;
+  const parse = v => (v ? new Date(v.slice(0, 10) + 'T12:00:00') : null);
+  const timeOf = v => (v && v.length > 10 ? v.slice(11, 16) : '');
+  const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('en-GB', { month: 'long' }));
+  let dialog, cur, shown, picked, time;
+
+  function label(input) {
+    const v = input.value;
+    if (!v) return input.dataset.hnEmpty;
+    const d = parse(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return input.dataset.hnKind === 'datetime' ? d + ', ' + timeOf(v) : d;
+  }
+  function linked(input, dir) {
+    const id = input.dataset[dir];
+    return id ? document.getElementById(id) : null;
+  }
+  function limits() {
+    const today = keyOf(new Date());
+    let min = null, max = null;
+    if (cur.input.dataset.hnPast === 'only') max = today; else min = today;
+    const after = linked(cur.input, 'after'), before = linked(cur.input, 'before');
+    if (after && after.value && (!min || after.value.slice(0, 10) > min)) min = after.value.slice(0, 10);
+    if (before && before.value && (!max || before.value.slice(0, 10) < max)) max = before.value.slice(0, 10);
+    return { min, max, from: after ? after.value.slice(0, 10) : '', to: before ? before.value.slice(0, 10) : '' };
+  }
 
   function build() {
     dialog = document.createElement('dialog');
     dialog.className = 'hn-calendar';
+    const years = '<select class="hn-cal-year" aria-label="Year"></select>';
+    const months = '<select class="hn-cal-month" aria-label="Month">' + MONTHS.map((m, i) => '<option value="' + i + '">' + m + '</option>').join('') + '</select>';
+    const hours = Array.from({ length: 24 }, (_, h) => '<option>' + pad(h) + '</option>').join('');
+    const mins = Array.from({ length: 12 }, (_, m) => '<option>' + pad(m * 5) + '</option>').join('');
     dialog.innerHTML = '<h2 class="hn-cal-title"></h2>'
-      + '<div class="hn-cal-nav"><button type="button" data-step="-1" aria-label="Previous month">‹</button><strong aria-live="polite"></strong><button type="button" data-step="1" aria-label="Next month">›</button></div>'
+      + '<div class="hn-cal-nav"><button type="button" data-step="-1" aria-label="Previous month">‹</button><span>' + months + years + '</span><button type="button" data-step="1" aria-label="Next month">›</button></div>'
       + '<div class="hn-cal-grid hn-cal-week" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>'
       + '<div class="hn-cal-grid hn-cal-days" role="group" aria-label="Dates"></div>'
-      + '<div class="hn-cal-foot"><button type="button" class="btn ghost sm" data-clear>Clear</button><button type="button" class="btn sm" data-close>Close</button></div>';
+      + '<div class="hn-cal-time"><span>Time</span><select class="hn-cal-h" aria-label="Hour">' + hours + '</select><b>:</b><select class="hn-cal-m" aria-label="Minutes">' + mins + '</select></div>'
+      + '<div class="hn-cal-foot"><button type="button" class="btn ghost sm" data-clear>Clear</button><button type="button" class="btn sm" data-done>Done</button></div>';
     document.body.append(dialog);
+    const $ = s => dialog.querySelector(s);
     dialog.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { shown.setMonth(shown.getMonth() + +b.dataset.step); render(); }));
-    dialog.querySelector('[data-clear]').addEventListener('click', () => { set(''); dialog.close(); });
-    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });   // click on the backdrop
-    dialog.addEventListener('close', () => current && current.button.focus());
-    const days = dialog.querySelector('.hn-cal-days');
-    days.addEventListener('click', e => { const d = e.target.dataset.date; if (d && !e.target.disabled) { set(d); dialog.close(); } });
+    $('.hn-cal-month').addEventListener('change', e => { shown.setMonth(+e.target.value); render(); });
+    $('.hn-cal-year').addEventListener('change', e => { shown.setFullYear(+e.target.value); render(); });
+    $('.hn-cal-h').addEventListener('change', e => { time = e.target.value + ':' + time.slice(3); });
+    $('.hn-cal-m').addEventListener('change', e => { time = time.slice(0, 3) + e.target.value; });
+    $('[data-clear]').addEventListener('click', () => { picked = ''; apply(); });
+    $('[data-done]').addEventListener('click', apply);
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });   // backdrop
+    dialog.addEventListener('close', () => cur && cur.button.focus());
+    const days = $('.hn-cal-days');
+    days.addEventListener('click', e => {
+      const d = e.target.dataset.date;
+      if (!d || e.target.disabled) return;
+      picked = d;
+      if (cur.input.dataset.hnKind === 'date') apply(); else render(d);   // date-time: pick a day, then the time
+    });
     days.addEventListener('keydown', e => {
       const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
       if (!step || !e.target.dataset.date) return;
@@ -191,67 +234,103 @@
       render(keyOf(d));
     });
   }
-  function limits() {
-    const today = new Date(); today.setHours(12, 0, 0, 0);
-    let min = keyOf(today), max = null;
-    const after = current.input.dataset.after && document.getElementById(current.input.dataset.after);
-    const before = current.input.dataset.before && document.getElementById(current.input.dataset.before);
-    if (after && after.value > min) min = after.value;
-    if (before && before.value) max = before.value;
-    return { min, max, from: after ? after.value : current.input.value, to: before ? before.value : current.input.value };
-  }
   function render(focusKey) {
     const { min, max, from, to } = limits();
-    dialog.querySelector('.hn-cal-nav strong').textContent = shown.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    const days = dialog.querySelector('.hn-cal-days');
+    const $ = s => dialog.querySelector(s);
+    $('.hn-cal-month').value = shown.getMonth();
+    const yearSel = $('.hn-cal-year'), y = shown.getFullYear();
+    const yMin = min ? +min.slice(0, 4) : Math.min(y, new Date().getFullYear() - 100);
+    const yMax = max ? +max.slice(0, 4) : Math.max(y, new Date().getFullYear() + 5);
+    yearSel.innerHTML = '';
+    for (let yy = yMax; yy >= yMin; yy--) yearSel.add(new Option(yy, yy));
+    yearSel.value = y;
+    const days = $('.hn-cal-days');
     days.replaceChildren();
     for (let i = 0; i < (shown.getDay() + 6) % 7; i++) days.append(document.createElement('span'));
-    const count = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
-    const value = current.input.value;
+    const count = new Date(y, shown.getMonth() + 1, 0).getDate();
     let focusable = null;
     for (let day = 1; day <= count; day++) {
-      const d = new Date(shown.getFullYear(), shown.getMonth(), day, 12), k = keyOf(d);
+      const d = new Date(y, shown.getMonth(), day, 12), k = keyOf(d);
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.date = k; b.textContent = day; b.tabIndex = -1;
       b.setAttribute('aria-label', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-      b.setAttribute('aria-pressed', String(k === value));
-      b.disabled = k < min || (max && k > max);
-      if (from && to && k > from && k < to) b.classList.add('in-range');
+      b.setAttribute('aria-pressed', String(k === picked));
+      b.disabled = (min && k < min) || (max && k > max);
+      if (from && k > from && k < (to || picked || from)) b.classList.add('in-range');
+      if (to && k < to && k > (from || picked || to)) b.classList.add('in-range');
       if (k === keyOf(new Date())) b.classList.add('today');
       days.append(b);
-      if (!b.disabled && (k === (focusKey || value) || !focusable)) focusable = k === (focusKey || value) ? b : (focusable || b);
+      const want = focusKey || picked;
+      if (!b.disabled && (k === want || !focusable)) focusable = (k === want) ? b : (focusable || b);
     }
     if (focusable) { focusable.tabIndex = 0; focusable.focus(); }
+    const isDT = cur.input.dataset.hnKind === 'datetime';
+    $('.hn-cal-time').hidden = !isDT;
+    $('[data-done]').hidden = !isDT;
+    if (isDT) {
+      $('.hn-cal-h').value = time.slice(0, 2);
+      const m = $('.hn-cal-m'), mm = time.slice(3);
+      if (![...m.options].some(o => o.value === mm)) m.add(new Option(mm, mm));   // keep odd minutes from the database
+      m.value = mm;
+    }
   }
-  function set(value) {
-    current.input.value = value;
-    current.label.textContent = value ? parse(value).toLocaleDateString('en-GB', fmt) : 'Any date';
-    current.button.classList.toggle('is-empty', !value);
-    current.input.dispatchEvent(new Event('change', { bubbles: true }));
+  function apply() {
+    const input = cur.input;
+    if (input.dataset.hnKind === 'datetime') input.value = picked ? picked + 'T' + time : '';
+    else input.value = picked;
+    cur.label.textContent = label(input);
+    cur.button.classList.toggle('is-empty', !input.value);
+    input.closest('.field')?.classList.remove('bad');
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    dialog.close();
   }
+
   function enhance(input) {
+    if (input.dataset.hnKind) return;
+    const kind = input.type === 'datetime-local' ? 'datetime' : 'date';
+    input.dataset.hnKind = kind;
+    if (input.autocomplete === 'bday' || input.getAttribute('autocomplete') === 'bday') input.dataset.hnPast = 'only';
+    // Ends follows Starts in the same form
+    if (/^(ends_at|est_end_at)$/.test(input.name) && !input.dataset.after) {
+      const start = input.form && input.form.querySelector('[name="starts_at"]');
+      if (start && start.id) { input.dataset.after = start.id; }
+    }
+    const required = input.required;
+    input.dataset.hnEmpty = required ? (kind === 'datetime' ? 'Choose date and time' : 'Choose a date') : 'Any date';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'hn-date' + (input.value ? '' : ' is-empty');
     button.setAttribute('aria-haspopup', 'dialog');
     button.innerHTML = '<span></span><i aria-hidden="true"></i>';
-    const label = button.firstChild;
-    label.textContent = input.value ? parse(input.value).toLocaleDateString('en-GB', fmt) : 'Any date';
-    const fieldLabel = document.querySelector('label[for="' + input.id + '"]');
-    if (fieldLabel) { fieldLabel.id ||= input.id + '-label'; label.id = input.id + '-value'; button.setAttribute('aria-labelledby', fieldLabel.id + ' ' + label.id); fieldLabel.htmlFor = ''; }
+    const text = button.firstChild;
+    text.textContent = label(input);
+    const fieldLabel = input.id && document.querySelector('label[for="' + input.id + '"]');
+    if (fieldLabel) { fieldLabel.id ||= input.id + '-label'; text.id = input.id + '-value'; button.setAttribute('aria-labelledby', fieldLabel.id + ' ' + text.id); fieldLabel.htmlFor = ''; fieldLabel.addEventListener('click', () => button.focus()); }
     input.type = 'hidden';
     input.after(button);
     button.addEventListener('click', () => {
       if (!dialog) build();
-      current = { input, button, label };
+      cur = { input, button, label: text };
       dialog.querySelector('.hn-cal-title').textContent = fieldLabel ? fieldLabel.textContent.trim() : 'Choose a date';
-      const start = parse(input.value) || parse(limits().min);
-      shown = new Date(start.getFullYear(), start.getMonth(), 1, 12);
+      picked = input.value.slice(0, 10);
+      const after = linked(input, 'after');
+      time = timeOf(input.value) || timeOf(after && after.value) || '19:00';
+      const { min, max } = limits();
+      const start = parse(picked) || parse(after && after.value) || (input.dataset.hnPast === 'only' ? new Date(new Date().getFullYear() - 25, 0, 1, 12) : parse(min)) || new Date();
+      const clamp = max && keyOf(start) > max ? parse(max) : start;
+      shown = new Date(clamp.getFullYear(), clamp.getMonth(), 1, 12);
       dialog.showModal();
       render();
     });
+    // a required date that is still empty: stop the submit and point at it (hidden inputs skip "required")
+    if (required && input.form) input.form.addEventListener('submit', e => {
+      if (input.value) return;
+      e.preventDefault();
+      input.closest('.field')?.classList.add('bad');
+      button.focus();
+    });
   }
-  const run = () => document.querySelectorAll('input[type="date"][data-hn-date]').forEach(enhance);
+  const run = () => document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(enhance);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 

@@ -215,19 +215,25 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 @media (max-width: 640px)  { .night-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .night-filters .field:first-child { grid-column: 1 / -1; } }
 
 /* ================= Date picker (theme kit calendar) ================= */
-.hn-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 11px 13px; text-align: left; cursor: pointer;
+.hn-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 11px 13px; text-align: left; cursor: pointer; font: inherit;
   color: var(--text); border-radius: calc(var(--r) - 6px); border: 1px solid var(--line-soft); background: rgba(5, 9, 35, .6); transition: border-color .2s; }
+.hn-date span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hn-date:hover { border-color: rgba(242, 193, 78, .45); }
 .hn-date.is-empty span { color: var(--muted); }
 .hn-date i { position: relative; flex: 0 0 15px; height: 15px; border: 1.5px solid #c3b5ec; border-radius: 3px; }
 .hn-date i::before { content: ""; position: absolute; inset: 3px 1px auto; border-top: 1.5px solid #c3b5ec; }
 .field.bad .hn-date { border-color: var(--vermilion); }
 .hn-date:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.hn-calendar { margin: auto; width: min(92vw, 360px); padding: 20px; color: var(--text); border: 1px solid #7f6fae; border-radius: 12px; background: radial-gradient(ellipse at 50% 20%, #28345c, #161630 75%); box-shadow: 0 30px 60px -20px #000c; }
+.hn-calendar { margin: auto; width: min(92vw, 370px); padding: 20px; color: var(--text); border: 1px solid #7f6fae; border-radius: 12px; background: radial-gradient(ellipse at 50% 20%, #28345c, #161630 75%); box-shadow: 0 30px 60px -20px #000c; }
 .hn-calendar::backdrop { background: #060918b8; }
 .hn-cal-title { margin: 0; font: 700 22px/1.2 var(--font-head); }
-.hn-cal-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 8px; }
-.hn-cal-nav button { width: 40px; min-height: 38px; color: var(--text); font-size: 22px; background: transparent; border: 1px solid #746598; border-radius: 7px; cursor: pointer; }
+.hn-cal-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.hn-cal-nav > span { display: flex; gap: 6px; }
+.hn-cal-nav button { flex: none; width: 38px; min-height: 36px; color: var(--text); font-size: 22px; background: transparent; border: 1px solid #746598; border-radius: 7px; cursor: pointer; }
+.hn-calendar select { appearance: none; -webkit-appearance: none; padding: 7px 26px 7px 10px; color: var(--text); font: 600 14px/1.2 var(--font-body); cursor: pointer; border: 1px solid #5f5a8a; border-radius: 7px;
+  background: #141634 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b8bfd6' stroke-width='1.5'/%3E%3C/svg%3E") right 9px center / 10px no-repeat; }
+.hn-calendar select:hover { border-color: #a48dd0; }
+.hn-calendar select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .hn-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .hn-cal-week { padding: 5px 0; font-size: 12px; color: var(--muted); }
 .hn-cal-days button { min-height: 38px; padding: 0; color: var(--text); font: inherit; background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer; }
@@ -237,7 +243,12 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .hn-cal-days button[aria-pressed="true"] { font-weight: 800; border-color: #c9b2ea; background: url("img/firework_chrysanthemum_blue.svg") center / 30px no-repeat, #294475; text-shadow: 0 1px 4px #0a102a, 0 0 5px #0a102a; }
 .hn-cal-days button:disabled { color: #ffffff38; cursor: default; }
 .hn-cal-days button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.hn-cal-time { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #ffffff1a; }
+.hn-cal-time[hidden] { display: none; }
+.hn-cal-time span { margin-right: auto; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.hn-cal-time b { color: var(--muted); }
 .hn-cal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.hn-cal-foot [hidden] { display: none; }
 
 /* ================= Catalog ================= */
 .catalog-filters { display: grid; grid-template-columns: minmax(200px, 1.6fr) minmax(170px, 1.2fr) minmax(110px, .7fr) minmax(160px, 1fr) auto; gap: 12px; align-items: start; }
@@ -490,3 +501,8 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 @keyframes toast-timer { to { transform: scaleX(0); } }
 @media (max-width: 520px) { .toasts.is-live { top: 70px; right: 12px; width: calc(100vw - 24px); } }
 @media (prefers-reduced-motion: reduce) { .toasts.is-live .toast, .toast-fw::before, .toast-fw i { animation: none !important; opacity: 1; } .toast-fw i { display: none; } }
+
+/* an open dropdown sits above everything after it (cards create their own stacking layer, the footer comes later) */
+:is(.card, main, section, .night-filters, .catalog-filters):has(.hn-select.is-open) { position: relative; z-index: 45; }
+/* not enough room below: the menu opens upward instead */
+.hn-select.drop-up .hn-dd-menu { inset: auto auto calc(100% + 6px) 0; transform-origin: bottom; }
