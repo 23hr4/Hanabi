@@ -2,6 +2,5 @@
 -- Owner: Zehra Erdem · FR-05
 CREATE TABLE categories (
     category_id  SERIAL PRIMARY KEY,
-    name         VARCHAR(60)  NOT NULL UNIQUE,
-    description  VARCHAR(255)
+    name         VARCHAR(60)  NOT NULL UNIQUE
 );
