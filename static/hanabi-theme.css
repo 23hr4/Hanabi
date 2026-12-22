@@ -527,3 +527,6 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .mn-go { margin-top: auto; font-size: 18px; color: var(--muted); transition: color .2s, transform .2s; }
 .my-night:hover .mn-go { color: var(--ink); transform: translate(2px, -2px); }
 @media (max-width: 860px) { .my-nights, .my-group:only-child .my-group-list { grid-template-columns: 1fr; } }
+
+/* Leaderboard: the top three ranks in the card numeral font */
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child { font: 400 24px/1 Shojumaru, serif; vertical-align: middle; }
