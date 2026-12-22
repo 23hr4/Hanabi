@@ -3,6 +3,8 @@
   <form method="post" action="{{ url_for('participation.cancel_reservation', session_id=s.session_id) }}" style="margin-top:8px">
     <button class="btn hn-danger sm" type="submit">Cancel reservation</button>
   </form>
+  {% elif s.viewer_overlap %}
+  <p class="sub" style="margin-top:8px">This session overlaps one of your reservations.</p>
   {% elif s.reserved < s.capacity %}
   <form method="post" action="{{ url_for('participation.reserve_seat', session_id=s.session_id) }}" style="margin-top:8px">
     <button class="btn hn-primary sm" type="submit">Reserve seat</button>

@@ -1,4 +1,5 @@
 -- Q-07 (FR-15): check availability for session_id and user_id.
+-- Owner: Mahmut Kartal
 -- Recheck inside the reservation transaction before writing a seat.
 WITH seat_checks AS (
     SELECT s.session_id,
@@ -21,7 +22,7 @@ WITH seat_checks AS (
                FROM session_seats r
                JOIN game_sessions other USING (session_id)
                WHERE r.user_id = %(user_id)s AND r.status = 'reserved'
-                 AND other.night_id = s.night_id AND other.session_id <> s.session_id
+                 AND other.session_id <> s.session_id
                  AND other.status <> 'cancelled'
                  -- Back-to-back sessions are allowed.
                  AND other.starts_at < s.est_end_at AND s.starts_at < other.est_end_at

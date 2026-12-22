@@ -13,8 +13,8 @@ LOCK_NIGHT_SQL, JOIN_NIGHT_SQL, UPDATE_ATTENDANCE_SQL, _ = (
     (CRUD_DIR / "participation.sql").read_text(encoding="utf-8").split(";", 3)
 )
 LEAVE_NIGHT_SQL = (CRUD_DIR / "leave_night.sql").read_text(encoding="utf-8").split(";", 2)[1]
-PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, UPDATE_CO_HOST_SQL, GET_CO_HOST_SQL, _ = (
-    (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 4)
+PROMOTE_CO_HOST_SQL, REMOVE_CO_HOST_SQL, UPDATE_CO_HOST_SQL, GET_CO_HOST_SQL, CO_HOST_GAME_IN_USE_SQL, _ = (
+    (CRUD_DIR / "co_hosts.sql").read_text(encoding="utf-8").split(";", 5)
 )
 RESERVE_SEAT_SQL, CANCEL_SEAT_SQL, _ = (CRUD_DIR / "session_seats.sql").read_text(encoding="utf-8").split(";", 2)
 Q07 = (CRUD_DIR.parent / "queries" / "q07_seat_availability.sql").read_text(encoding="utf-8")
@@ -34,6 +34,12 @@ def _lock_night(cur, params):
     if night is None:
         abort(404)
     return night
+
+
+def _co_host_game_in_use(cur, params):
+    """True if a planned session of the night uses a game this co-host brings."""
+    cur.execute(CO_HOST_GAME_IN_USE_SQL, params)
+    return cur.fetchone() is not None
 
 
 @bp.route("/nights/<int:night_id>/join", methods=["POST"])
@@ -62,6 +68,9 @@ def leave_night(night_id):
         night = _lock_night(cur, params)
         if night["host_id"] == params["user_id"]:
             abort(403)
+        if _co_host_game_in_use(cur, params):
+            flash("Your game is used in a planned session. Change its game or cancel the session first.", "error")
+            return redirect(url_for("nights.night_detail", night_id=night_id))
         cur.execute(LEAVE_NIGHT_SQL, params)
         left = cur.fetchone()
 
@@ -125,6 +134,10 @@ def edit_co_host_duties(night_id, user_id):
     conn = get_db()
     with conn, conn.cursor() as cur:
         _require_night_host(cur, params)
+        if not params["brings_games"] and _co_host_game_in_use(cur, params):
+            flash("This co-host's game is used in a planned session. "
+                  "Change its game or cancel the session first.", "error")
+            return redirect(url_for("nights.night_detail", night_id=night_id))
         cur.execute(UPDATE_CO_HOST_SQL, params)
         updated = cur.fetchone()
 
@@ -142,6 +155,10 @@ def remove_co_host(night_id, user_id):
     conn = get_db()
     with conn, conn.cursor() as cur:
         _require_night_host(cur, params)
+        if _co_host_game_in_use(cur, params):
+            flash("This co-host's game is used in a planned session. "
+                  "Change its game or cancel the session first.", "error")
+            return redirect(url_for("nights.night_detail", night_id=night_id))
         cur.execute(REMOVE_CO_HOST_SQL, params)
         removed = cur.fetchone()
 
@@ -153,7 +170,7 @@ def remove_co_host(night_id, user_id):
 
 
 def lock_night_and_session(cur, session_id):
-    # Lock the night first so bookings in different sessions can't overlap.
+    # Keep night and session locks in the same order for all seat writes.
     cur.execute("""
         SELECT n.night_id
         FROM game_sessions s
@@ -178,6 +195,9 @@ def reserve_seat(session_id):
     conn = get_db()
     with conn, conn.cursor() as cur:
         night_id = lock_night_and_session(cur, session_id)
+        # Serialize bookings for this player across nights.
+        cur.execute("SELECT user_id FROM users WHERE user_id = %s FOR NO KEY UPDATE",
+                    (params["user_id"],))
         cur.execute(Q07, params)
         availability = cur.fetchone()
         if not availability["joined_night"]:
@@ -263,13 +283,16 @@ def check_in(session_id):
                 if cur.fetchone():
                     flash("Attendance saved.", "success")
                 else:
-                    flash("This seat cannot be updated. Check the session and reservation status.", "error")
+                    flash("This seat cannot be updated. Check the session, the reservation, "
+                          "and that the player is still in the night.", "error")
             return redirect(url_for("participation.check_in", session_id=session_id))
 
         cur.execute("""
-            SELECT u.user_id, u.username, seat.attendance
+            SELECT u.user_id, u.username, seat.attendance, p.status = 'left' AS left_night
             FROM session_seats seat
             JOIN users u USING (user_id)
+            JOIN game_sessions s USING (session_id)
+            LEFT JOIN night_participants p ON p.night_id = s.night_id AND p.user_id = seat.user_id
             WHERE seat.session_id = %s AND seat.status = 'reserved'
             ORDER BY u.username
         """, (session_id,))

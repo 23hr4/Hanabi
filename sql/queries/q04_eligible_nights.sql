@@ -1,4 +1,5 @@
 -- Q-04 (FR-12, FR-13): nights the selected user can join. Parameter: user_id.
+-- Owner: Mahmut Kartal
 WITH joined_counts AS (
     SELECT night_id, COUNT(*) AS joined
     FROM night_participants

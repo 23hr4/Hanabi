@@ -44,3 +44,14 @@ LEFT JOIN night_participants p ON p.night_id = c.night_id AND p.user_id = c.user
                               AND p.status = 'joined'
 LEFT JOIN users u ON u.user_id = p.user_id
 WHERE n.night_id = %(night_id)s;
+
+-- Is a game this co-host brings used in a planned session of the night?
+SELECT 1
+FROM co_hosts c
+JOIN owned_games og ON og.owner_id = c.user_id
+JOIN game_sessions s ON s.owned_game_id = og.owned_game_id AND s.night_id = c.night_id
+WHERE c.night_id = %(night_id)s
+  AND c.user_id = %(user_id)s
+  AND c.brings_games
+  AND s.status = 'planned'
+LIMIT 1;
