@@ -61,7 +61,7 @@ def scores(session_id):
         """SELECT u.user_id, u.username, r.score, r.final_rank, r.is_winner, r.points_awarded
            FROM session_seats ss
            JOIN users u ON u.user_id = ss.user_id
-           LEFT JOIN session_results r ON r.session_id = ss.session_id AND r.user_id = ss.user_id
+           LEFT JOIN session_points r ON r.session_id = ss.session_id AND r.user_id = ss.user_id
            WHERE ss.session_id = %s AND ss.status = 'reserved' AND ss.attendance = 'checked_in'
            ORDER BY r.score DESC NULLS LAST, u.username""",
         (session_id,),
@@ -142,22 +142,16 @@ def finalize(session_id):
             if c["scored"] < c["players"]:
                 raise ValueError("Enter a score for every player first.")
 
-            # ranks, winner and points
+            # ranks; winner and points follow from them (view session_points)
             cur.execute(
                 """WITH ranked AS (
-                       SELECT sr.session_id, sr.user_id, g.point_weight,
+                       SELECT sr.session_id, sr.user_id,
                               RANK() OVER (ORDER BY sr.score DESC) AS player_rank
                        FROM session_results sr
-                       JOIN game_sessions gs ON gs.session_id = sr.session_id
-                       JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
-                       JOIN games g          ON g.game_id = og.game_id
                        WHERE sr.session_id = %s
                    )
                    UPDATE session_results r
-                   SET final_rank     = ranked.player_rank,
-                       is_winner      = (ranked.player_rank = 1),
-                       points_awarded = CASE WHEN ranked.player_rank = 1
-                                             THEN ROUND(10 * ranked.point_weight) ELSE 0 END
+                   SET final_rank = ranked.player_rank
                    FROM ranked
                    WHERE r.session_id = ranked.session_id AND r.user_id = ranked.user_id""",
                 (session_id,),
