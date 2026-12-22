@@ -2,7 +2,7 @@
 
 Catalog: data/games.csv – the 2,000 best-ranked BoardGameGeek games (Kaggle data
 republished by TidyTuesday 2022-01-25), cleaned by scripts/build_games_csv.py.
-Categories are BGG's own categories (83). point_weight = play time / 30, at least 0.25.
+Categories are BGG's own categories (83). The point weight is computed by point_weight() in the schema.
 """
 import csv
 import random
@@ -29,13 +29,12 @@ def seed_catalog(cur):
     links = []
     for r in rows:                                   # already in BGG-rank order
         minutes = int(r["play_time"])
-        weight = max(0.25, round(minutes / 30, 2))   # M2: point_weight = play time / 30, at least 0.25
         cur.execute(
             """INSERT INTO games (bgg_id, name, description, release_year, min_players, max_players,
-                                  avg_play_time_min, point_weight, min_age, publisher, image_url)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING game_id""",
+                                  avg_play_time_min, min_age, publisher, image_url)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING game_id""",
             (int(r["bgg_id"]), r["name"], r["description"] or None, _int_or_none(r["year"]),
-             int(r["min_players"]), int(r["max_players"]), minutes, weight,
+             int(r["min_players"]), int(r["max_players"]), minutes,
              _int_or_none(r["min_age"]), r["publisher"] or None, r["image_url"] or None),
         )
         gid = cur.fetchone()["game_id"]
@@ -71,7 +70,7 @@ def seed_owned_games(cur):
     total = 0
     for h in hosts:
         k = random.randint(3, min(15, len(games)))
-        # ponytail: weighted sample without replacement (Efraimidis–Spirakis key = u^(1/w))
+        # weighted sample without replacement (Efraimidis–Spirakis key = u^(1/w))
         picked = sorted(games, key=lambda g: random.random() ** (1 / weight[g["game_id"]]), reverse=True)[:k]
         window = max((LAST_ADD - h["created_at"]).total_seconds(), 0)
         for g in sorted(picked, key=lambda g: g["game_id"]):
