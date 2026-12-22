@@ -307,3 +307,63 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .gc-meta span + span::before { content: "·"; margin-right: 10px; color: var(--ink); }
 .gc-cats { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 520px) { .game-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .game-card { padding: 12px; } .gc-body strong { font-size: 15px; } }
+
+/* ================= Game detail: a poster, not a stack of boxes ================= */
+.game-page[data-suit="red"]    { --ink: #ff626d; --fw: url("img/firework_peony_red.svg"); }
+.game-page[data-suit="yellow"] { --ink: #f2d21b; --fw: url("img/firework_ring_yellow.svg"); }
+.game-page[data-suit="green"]  { --ink: #2fbf6a; --fw: url("img/firework_peony_green.svg"); }
+.game-page[data-suit="blue"]   { --ink: #1aa3e8; --fw: url("img/firework_chrysanthemum_blue.svg"); }
+.game-page[data-suit="white"]  { --ink: #ffffff; --fw: url("img/firework_chrysanthemum_white.svg"); }
+.gp-head { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: start; margin-top: 22px; }
+/* the game's Hanabi card, larger than in the catalog */
+.gp-card { position: relative; isolation: isolate; aspect-ratio: 5 / 7; overflow: hidden; border-radius: 16px; box-shadow: 0 18px 40px -12px #000c, 0 0 0 1px #ffffff12;
+  background: radial-gradient(ellipse 94% 76% at 50% 50%, #1d6fa3 0%, #22508c 30%, #2d336f 65%, #33275a 100%); transform: rotate(-2deg); }
+.gp-card .gc-corner { top: 16px; left: 18px; }
+.gp-card .gc-corner b { font-size: 40px; }
+.gp-card .gc-suit { top: 20px; right: 20px; width: 22px; height: 22px; }
+.gp-art { position: absolute; inset: 0; display: grid; place-items: center; }
+.gp-art::before { content: ""; position: absolute; inset: 8%; z-index: -1; background: var(--fw) center / contain no-repeat; }
+.gp-card .gc-tile { width: 104px; height: 104px; }
+.gp-card .gc-tile i { font-size: 44px; }
+.gp-card .gc-tile img { inset: 4px; width: 96px; height: 96px; }
+.gp-title { margin: 6px 0 4px; font: 800 clamp(32px, 4.2vw, 52px)/1.05 var(--font-head); letter-spacing: -.01em; }
+.gp-by { margin: 0; color: var(--muted); font-size: 15px; }
+.gp-facts { display: flex; flex-wrap: wrap; gap: 0; margin: 22px 0 0; padding: 14px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.gp-facts div { padding: 0 26px 0 0; margin-right: 26px; border-right: 1px solid var(--line-soft); }
+.gp-facts div:last-child { border-right: 0; margin-right: 0; }
+.gp-facts dt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.gp-facts dd { margin: 4px 0 0; font: 700 22px/1.1 var(--font-head); }
+.gp-points dd { color: var(--ink); }
+.gp-cats { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 16px 0 0; padding: 0; font-size: 13px; color: #d9d4e5; }
+.gp-cats li { display: inline-flex; align-items: center; gap: 7px; }
+.gp-cats li::before { content: ""; width: 12px; height: 12px; background: var(--ink); mask: var(--hn-mini-ring) center / contain no-repeat; opacity: .8; }
+.gp-desc { max-width: 68ch; margin: 18px 0 0; font-size: 15px; line-height: 1.7; color: #e3def0; }
+.gp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 24px; }
+.gp-actions form { margin: 0; }
+.gp-add { display: flex; gap: 10px; align-items: center; }
+.gp-add .field { margin: 0; min-width: 150px; }
+.gp-owned { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+.gp-owned::before { content: ""; width: 18px; height: 18px; background: var(--ink); mask: var(--hn-mini-chrysanthemum) center / contain no-repeat; }
+.gp-bgg { margin-left: auto; }
+.gp-lower { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 56px; margin-top: 56px; }
+.gp-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 700 22px/1.2 var(--font-head); }
+.gp-h span { font: 400 22px/1 Shojumaru, serif; color: var(--ink); }
+.gp-rank { list-style: none; margin: 0; padding: 0; }
+.gp-rank li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.gp-rank b { font: 400 24px/1 Shojumaru, serif; color: var(--muted); text-align: center; transform: scaleX(.85); }
+.gp-rank li.is-top b { color: var(--ink); text-shadow: 0 0 14px color-mix(in srgb, var(--ink) 45%, transparent); }
+.gp-rank span { display: grid; min-width: 0; }
+.gp-rank strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-rank small { font-size: 12px; color: var(--muted); }
+.gp-rank em { font-style: normal; font-weight: 700; color: var(--gold); }
+.gp-owners { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px; }
+.gp-owners li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); break-inside: avoid; }
+.gp-owners small { color: var(--muted); }
+.gp-empty { margin: 12px 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) {
+  .gp-head { grid-template-columns: 1fr; gap: 26px; }
+  .gp-card { width: min(220px, 60%); }
+  .gp-lower { grid-template-columns: 1fr; gap: 36px; }
+  .gp-facts div { padding-right: 16px; margin-right: 16px; }
+  .gp-owners { columns: 1; }
+}
