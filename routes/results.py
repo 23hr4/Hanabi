@@ -70,6 +70,11 @@ def scores(session_id):
     )
 
     if request.method == "POST":
+        # a cancelled session has no results
+        if s["status"] == "cancelled":
+            flash("This session was cancelled.", "error")
+            return redirect(url_for("results.scores", session_id=session_id))
+
         # the Delete button of one row (D from sql/crud/results.sql)
         delete_id = request.form.get("delete_user", type=int)
         if delete_id is not None:
@@ -88,8 +93,8 @@ def scores(session_id):
             raw = request.form.get(f"score_{p['user_id']}", "").strip()
             if raw == "":
                 continue                      # left empty: not entered yet
-            if not raw.isdigit():
-                flash(f"Score for {p['username']} must be a whole number 0 or more.", "error")
+            if not (raw.isascii() and raw.isdigit()) or int(raw) > 1_000_000:
+                flash(f"Score for {p['username']} must be a whole number from 0 to 1,000,000.", "error")
                 return redirect(url_for("results.scores", session_id=session_id))
             new_scores[p["user_id"]] = int(raw)
 
@@ -164,10 +169,11 @@ def finalize(session_id):
                 raise ValueError("This session can't be finalized (it is already finalized or cancelled).")
     except ValueError as e:
         flash(str(e), "error")
+    except errors.RaiseException:              # the trigger: already finalized (NFR-09)
+        flash("This session is already finalized.", "error")
     else:
         flash("Results are final. The leaderboard is updated.", "success")
     return redirect(url_for("results.scores", session_id=session_id))
-
 
 
 #---
@@ -185,6 +191,10 @@ def report_player(night_id):
     # only someone who took part in the night can report (403 otherwise)
     if query("SELECT 1 FROM night_participants WHERE night_id = %s AND user_id = %s",
              (night_id, me), one=True) is None:
+        abort(403)
+
+    # a player can only be reported once the night has started
+    if night["status"] not in ("ongoing", "completed"):
         abort(403)
 
     # the other participants of this night, for the dropdown
