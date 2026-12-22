@@ -160,6 +160,26 @@ def _can_host():
     return bool(row and row["ok"])
 
 
+def _clashing_night(host_id, starts_at, ends_at, night_id=None):
+    """Another open night of this host at the same time, or None. Back-to-back nights are fine.
+    night_id is set when editing (so the night doesn't clash with itself)."""
+    return query(
+        """SELECT title, starts_at, ends_at FROM game_nights
+           WHERE host_id = %s
+             AND status IN ('scheduled', 'ongoing')
+             AND night_id <> COALESCE(%s, -1)
+             AND starts_at < %s AND %s < ends_at
+           ORDER BY starts_at
+           LIMIT 1""",
+        (host_id, night_id, ends_at, starts_at), one=True,
+    )
+
+
+def _clash_message(clash):
+    return (f"You already host \"{clash['title']}\" at that time "
+            f"({clash['starts_at']:%d %b %H:%M} – {clash['ends_at']:%d %b %H:%M}).")
+
+
 def _get_night_or_404(night_id):
     night = query(
         """SELECT n.*, u.username AS host_username, u.full_name AS host_name
@@ -467,20 +487,27 @@ def new_night():
         if not errors:
             conn = get_db()
             with conn, conn.cursor() as cur:  # night + host as participant: both or neither
-                cur.execute(
-                    """INSERT INTO game_nights (host_id, title, description, venue_name, address, city,
-                                                starts_at, ends_at, capacity,
-                                                min_age, max_age, gender_restriction, min_experience)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                       RETURNING night_id""",
-                    (g.user["user_id"], d["title"], d["description"], d["venue_name"], d["address"], d["city"],
-                     d["starts_at"], d["ends_at"], d["capacity"],
-                     d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"]),
-                )
-                night_id = cur.fetchone()["night_id"]
-                add_participant(cur, night_id, g.user["user_id"])  # Mahmut's function
-            flash("Your game night is created. Now add some sessions.", "success")
-            return _detail(night_id)
+                # Lock the host first, so a double click on Save can't create the night twice.
+                cur.execute("SELECT 1 FROM users WHERE user_id = %s FOR NO KEY UPDATE", (g.user["user_id"],))
+                clash = _clashing_night(g.user["user_id"], d["starts_at"], d["ends_at"])
+                if clash:
+                    errors["starts_at"] = _clash_message(clash)
+                else:
+                    cur.execute(
+                        """INSERT INTO game_nights (host_id, title, description, venue_name, address, city,
+                                                    starts_at, ends_at, capacity,
+                                                    min_age, max_age, gender_restriction, min_experience)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                           RETURNING night_id""",
+                        (g.user["user_id"], d["title"], d["description"], d["venue_name"], d["address"], d["city"],
+                         d["starts_at"], d["ends_at"], d["capacity"],
+                         d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"]),
+                    )
+                    night_id = cur.fetchone()["night_id"]
+                    add_participant(cur, night_id, g.user["user_id"])  # Mahmut's function
+            if not errors:
+                flash("Your game night is created. Now add some sessions.", "success")
+                return _detail(night_id)
     return render_template("nights/night_form.html", night=None, values=request.form, errors=errors)
 
 
@@ -516,6 +543,11 @@ def edit_night(night_id):
                 (night_id, d["starts_at"], d["ends_at"]), one=True)["n"]
             if outside:
                 errors["starts_at"] = f"{outside} session(s) would fall outside the new times; edit them first."
+            # only when the time changes, so other fields can always be edited
+            elif (d["starts_at"], d["ends_at"]) != (night["starts_at"], night["ends_at"]):
+                clash = _clashing_night(g.user["user_id"], d["starts_at"], d["ends_at"], night_id)
+                if clash:
+                    errors["starts_at"] = _clash_message(clash)
         if not errors:
             # The WHERE repeats the rules, in case someone joined while the form was open.
             row = execute(
