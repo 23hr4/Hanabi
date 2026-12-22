@@ -26,7 +26,7 @@ from pathlib import Path
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from db import execute, get_db, query
+from db import get_db, query
 from routes.participation import add_participant, lock_night_and_session
 from routes.users import login_required
 
@@ -557,22 +557,27 @@ def edit_night(night_id):
                     errors["starts_at"] = _clash_message(clash)
         if not errors:
             # The WHERE repeats the rules, in case someone joined while the form was open.
-            row = execute(
-                """UPDATE game_nights
-                   SET title = %s, description = %s, venue_name = %s, address = %s, city = %s,
-                       starts_at = %s, ends_at = %s, capacity = %s,
-                       min_age = %s, max_age = %s, gender_restriction = %s, min_experience = %s
-                   WHERE night_id = %s
-                     AND host_id = %s
-                     AND status = 'scheduled'
-                     AND (SELECT COUNT(*) FROM night_participants p
-                          WHERE p.night_id = game_nights.night_id AND p.status = 'joined') <= %s
-                   RETURNING night_id""",
-                (d["title"], d["description"], d["venue_name"], d["address"], d["city"],
-                 d["starts_at"], d["ends_at"], d["capacity"],
-                 d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"],
-                 night_id, g.user["user_id"], d["capacity"]),
-            )
+            # Lock the night first (joining locks it too), so the count below is up to date.
+            conn = get_db()
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT 1 FROM game_nights WHERE night_id = %s FOR UPDATE", (night_id,))
+                cur.execute(
+                    """UPDATE game_nights
+                       SET title = %s, description = %s, venue_name = %s, address = %s, city = %s,
+                           starts_at = %s, ends_at = %s, capacity = %s,
+                           min_age = %s, max_age = %s, gender_restriction = %s, min_experience = %s
+                       WHERE night_id = %s
+                         AND host_id = %s
+                         AND status = 'scheduled'
+                         AND (SELECT COUNT(*) FROM night_participants p
+                              WHERE p.night_id = game_nights.night_id AND p.status = 'joined') <= %s
+                       RETURNING night_id""",
+                    (d["title"], d["description"], d["venue_name"], d["address"], d["city"],
+                     d["starts_at"], d["ends_at"], d["capacity"],
+                     d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"],
+                     night_id, g.user["user_id"], d["capacity"]),
+                )
+                row = cur.fetchone()
             if row:
                 flash("The night is updated.", "success")
                 return _detail(night_id)
