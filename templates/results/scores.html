@@ -1,24 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Scores · Session {{ s.session_id }}{% endblock %}
 {% block content %}
-<section class="s"><div class="wrap">
-  <div class="card pad gold-top">
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-      <div>
-        <span class="kicker">Night {{ s.night_id }} · {{ s.status }}</span>
-        <h2 class="page-title">Session {{ s.session_id }} scores</h2>
-      </div>
-      <a class="btn sm ghost" href="{{ url_for('nights.night_detail', night_id=s.night_id) }}">Back to the night</a>
+<section class="s open-form-page"><div class="wrap">
+  <header class="surface-head">
+    <div>
+      <h2 class="gp-title">{{ 'Final results' if s.status == 'finalized' else 'Session scores' }}</h2>
+        <p class="gp-by">Session {{ s.session_id }} · Night {{ s.night_id }}</p>
     </div>
+    <a class="btn sm ghost" href="{{ url_for('nights.night_detail', night_id=s.night_id) }}">Back to the night</a>
+  </header>
 
     {% if s.status == 'finalized' %}
-      <p class="sub">These results are final and can't be changed.</p>
+
       <table class="tbl">
         <thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Points</th></tr></thead>
         <tbody>
           {% for p in players %}
           <tr>
-            <td>{{ p.final_rank }}{% if p.is_winner %} 🏆{% endif %}</td>
+            <td>{{ p.final_rank }}{% if p.is_winner %} <i class="ink-trophy" role="img" aria-label="Winner"></i>{% endif %}</td>
             <td><b>{{ p.username }}</b></td>
             <td>{{ p.score }}</td>
             <td style="color: var(--gold); font-weight: 700;">{{ p.points_awarded|int }}</td>
@@ -31,7 +30,7 @@
       <p class="sub">This session was cancelled.</p>
 
     {% else %}
-      <p class="sub">Enter a score for each checked-in player. You can change them until the host finalizes.</p>
+      <p class="sub">Scores can be edited until the host finalizes.</p>
       {% if players %}
         <form method="post">
           <table class="tbl">
@@ -41,26 +40,26 @@
               <tr>
                 <td><b>{{ p.username }}</b></td>
                 <td class="field">
-                  <input name="score_{{ p.user_id }}" type="number" min="0" step="1"
+                  <input aria-label="Score for {{ p.username }}" name="score_{{ p.user_id }}" type="number" min="0" step="1"
                          value="{{ p.score if p.score is not none }}" style="max-width: 140px;">
                 </td>
                 <td>
                   {% if p.score is not none %}
                   <!-- belongs to delete-form below, so Enter in a score box still saves -->
                   <button class="btn sm ghost" form="delete-form" name="delete_user" value="{{ p.user_id }}"
-                          onclick="return confirm('Delete {{ p.username }}\'s score?')">Delete</button>
+                          data-confirm="Delete {{ p.username }}'s score?">Delete</button>
                   {% endif %}
                 </td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
-          <div style="margin-top: 18px;"><button class="btn">Save scores</button></div>
+          <div class="open-form-actions"><button class="btn">Save scores</button></div>
         </form>
         <form id="delete-form" method="post"></form>
 
         {% if s.host_id == g.user.user_id %}
-          <form method="post" action="{{ url_for('results.finalize', session_id=s.session_id) }}" style="margin-top: 12px;">
+          <form method="post" action="{{ url_for('results.finalize', session_id=s.session_id) }}" class="open-form-actions">
             <button class="btn ghost">Finalize results</button>
           </form>
         {% endif %}
@@ -68,6 +67,5 @@
         <p>No players are checked in to this session.</p>
       {% endif %}
     {% endif %}
-  </div>
 </div></section>
 {% endblock %}

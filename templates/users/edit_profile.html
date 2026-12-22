@@ -13,12 +13,12 @@
 <section class="s"><div class="wrap">
   <a class="btn ghost sm" href="{{ url_for('users.view_profile', username=g.user.username) }}">← My profile</a>
 
-  <div class="split" style="margin-top:18px">
-    <div class="card pad gold-top">
-      <span class="kicker">@{{ g.user.username }}</span>
-      <h2 class="page-title">Edit profile</h2>
+  <div class="profile-edit-grid">
+    <section aria-labelledby="edit-profile-heading">
+      <h2 class="gp-title" id="edit-profile-heading">Edit profile</h2>
+      <p class="gp-by">@{{ g.user.username }}</p>
 
-      <form class="form" method="post" novalidate>
+      <form class="form open-form" method="post" novalidate>
         <input type="hidden" name="action" value="profile">
         {{ field("full_name", "Full name", wide=true, auto="name") }}
         {{ field("photo_url", "Photo URL (optional)", type="url", wide=true, auto="photo") }}
@@ -53,20 +53,20 @@
         </div>
 
         <p class="sub wide">Birth date and gender stay private. They are only used to check game night conditions and never shown on your profile.</p>
-        <div class="wide"><button class="btn">Save profile</button></div>
+        <div class="wide open-form-actions"><button class="btn">Save profile</button></div>
       </form>
-    </div>
+    </section>
 
-    <div class="card pad">
-      <h4>Change password</h4>
-      <form class="form" method="post" novalidate>
+    <section class="profile-password" aria-labelledby="password-heading">
+      <h3 class="gp-h" id="password-heading">Change password</h3>
+      <form class="form open-form" method="post" novalidate>
         <input type="hidden" name="action" value="password">
         {{ field("current_password", "Current password", type="password", wide=true, e=pw_errs, auto="current-password") }}
         {{ field("new_password", "New password (min. 8 characters)", type="password", wide=true, e=pw_errs, auto="new-password") }}
         {{ field("new_password2", "Repeat new password", type="password", wide=true, e=pw_errs, auto="new-password") }}
-        <div class="wide"><button class="btn ghost">Change password</button></div>
+        <div class="wide open-form-actions"><button class="btn ghost">Change password</button></div>
       </form>
-    </div>
+    </section>
   </div>
 </div></section>
 {% endblock %}

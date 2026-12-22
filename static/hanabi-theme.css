@@ -647,3 +647,58 @@ body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(3) td:first-child { 
 .open-form .star-input label:not(:hover) { color: var(--faint); }
 .open-form .star-input input:checked ~ label, .open-form .star-input label:hover,
 .open-form .star-input label:hover ~ label { color: var(--gold); }
+
+/* Open layouts for the library, account pages and operations. */
+.surface-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px; }
+.surface-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.account-form .open-form-actions { margin-top: 6px; }
+.profile-edit-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; margin-top: 20px; }
+.profile-password { border-inline-start: 1px solid var(--line); padding-inline-start: 36px; }
+.profile-password .gp-h { padding: 10px 0 0; border: 0; }
+.profile-edit-grid .open-form-actions { margin-top: 4px; }
+
+.library-deck { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.library-card { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(432px, 1.65fr); align-items: center; gap: 16px;
+  aspect-ratio: auto; overflow: visible; background: radial-gradient(ellipse at 3% 50%, #20416f, #2c2853 38%, #1d1634 76%); }
+.library-card::after { border-radius: inherit; background: linear-gradient(90deg, transparent, #1d163499 44%); }
+.library-card:hover { transform: none; }
+.library-card:has(.is-open) { z-index: 2; }
+.library-card .gc-art { min-height: 92px; margin: 0; isolation: isolate; }
+.library-card .gc-art::before { inset: 0; opacity: .56; }
+.library-card .gc-suit { top: 9px; left: 9px; right: auto; width: 14px; height: 14px; }
+.library-card .gc-body { padding: 0; }
+.library-card .gc-body::before { content: none; }
+.library-card h3 { font: 700 19px/1.2 var(--font-head); overflow-wrap: anywhere; }
+.library-card h3 a:hover { color: var(--ink); }
+.library-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.library-fields { display: grid; grid-template-columns: minmax(140px, .65fr) minmax(0, 1fr); align-items: end; gap: 9px; min-width: 0; }
+.library-controls :is(input, select, .hn-dd-button, .btn) { min-height: 48px; }
+.library-card .hn-dd-menu { min-width: 100%; max-width: 100%; }
+.library-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.attendance-list { border-top: 1px solid var(--line); }
+.attendance-list > p { margin-block: 12px; }
+.attendance-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 13px 0; border-bottom: 1px solid var(--line-soft); }
+.attendance-row b { overflow-wrap: anywhere; }
+.attendance-row form { display: flex; flex-wrap: wrap; gap: 8px; }
+.attendance-status { display: block; color: var(--muted); font-size: 13px; }
+.attendance-status[data-attendance="checked_in"] { color: #9be8a8; }
+.attendance-status[data-attendance="no_show"] { color: #ffb3a9; }
+.report-facts { border-top: 1px solid var(--line-soft); }
+.report-facts dd { overflow-wrap: anywhere; }
+.plain-error .open-form-actions { justify-content: center; }
+
+@media (max-width: 760px) {
+  .profile-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .profile-password { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--line); padding-top: 16px; }
+  .library-card { grid-template-columns: 84px minmax(0, 1fr); gap: 10px 13px; }
+  .library-controls { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 380px) {
+  .library-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.hn-confirm { margin: auto; width: min(92vw, 430px); padding: 22px; color: var(--text); border: 1px solid #7f6fae; border-radius: 12px; background: radial-gradient(ellipse at top, #28345c, #161630 75%); }
+.hn-confirm::backdrop { background: #060918b8; }
+.hn-confirm h2 { margin-bottom: 8px; font: 700 22px/1.2 var(--font-head); }
+.hn-confirm .open-form-actions { justify-content: flex-end; }

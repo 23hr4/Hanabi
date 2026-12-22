@@ -2,17 +2,15 @@
 {% block title %}Problem players · Admin{% endblock %}
 {% block content %}
 <section class="s"><div class="wrap">
-  <div class="card pad gold-top">
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-      <div>
-        <span class="kicker">Admin </span>
-        <h2 class="page-title">Problem players</h2>
-      </div>
-      <a class="btn sm ghost" href="{{ url_for('results.admin_reports') }}">Back to all reports</a>
+  <header class="surface-head">
+    <div>
+      <h2 class="gp-title">Problem players</h2>
     </div>
+    <a class="btn sm ghost" href="{{ url_for('results.admin_reports') }}">Back to all reports</a>
+  </header>
     <p class="sub">Players with 2 or more reports that weren't dismissed, or a no-show rate of 30% or more in finalized sessions.</p>
 
-    <table class="tbl" style="margin-top:16px;">
+    <table class="tbl">
       <thead>
         <tr><th>Player</th><th>Reports</th><th>No-shows</th><th>No-show rate</th></tr>
       </thead>
@@ -35,6 +33,5 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
 </div></section>
 {% endblock %}

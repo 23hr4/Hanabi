@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Check-in · {{ session.game_name }}{% endblock %}
 {% block content %}
-<section class="s"><div class="wrap">
+<section class="s open-form-page"><div class="wrap">
   <a class="hn-text" href="{{ url_for('nights.night_detail', night_id=session.night_id) }}">← {{ session.night_title }}</a>
-  <div class="card pad" style="margin-top:14px">
-    <h2>Check-in · {{ session.game_name }}</h2>
+  <header class="open-form-head">
+    <h2 class="gp-title">Check-in</h2>
+    <p class="gp-by">{{ session.game_name }}</p>
+  </header>
+  <div class="attendance-list">
     {% if not session.check_in_open %}
     <p class="sub">Check-in is closed for this session.</p>
     {% endif %}
     {% for seat in seats %}
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <div class="attendance-row">
       <div>
         <b>{{ seat.username }}</b>
-        <span class="sub"> · {{ seat.attendance|replace('_', ' ')|capitalize }}</span>
+        <span class="attendance-status" data-attendance="{{ seat.attendance }}">{{ seat.attendance|replace('_', ' ')|capitalize }}</span>
       </div>
       {% if session.check_in_open and seat.attendance != 'checked_in' %}
       <form method="post" action="{{ url_for('participation.check_in', session_id=session.session_id) }}">

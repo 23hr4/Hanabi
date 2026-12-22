@@ -143,7 +143,7 @@ def library():
         return render_template("catalog/library.html", copies=[], conditions=CONDITIONS, not_host=True)
     copies = query(
         """SELECT og.owned_game_id, og.condition, og.notes, og.added_at,
-                  g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min,
+                  g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min, g.image_url,
                   EXISTS (SELECT 1 FROM game_sessions gs WHERE gs.owned_game_id = og.owned_game_id) AS played
            FROM owned_games og
            JOIN games g ON g.game_id = og.game_id

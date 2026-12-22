@@ -35,7 +35,7 @@
   </form>
   {% if mine %}
   <form class="open-form-actions" method="post" action="{{ url_for('users.delete_rating', night_id=night.night_id) }}"
-        onsubmit="return confirm('Delete your rating?')">
+        data-confirm="Delete your rating?">
     <button class="btn ghost sm">Delete my rating</button>
   </form>
   {% endif %}

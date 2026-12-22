@@ -84,6 +84,8 @@
       if (item && scroll) item.scrollIntoView({ block: 'nearest' });
     }
     function sync() {
+      button.disabled = select.disabled;
+      if (select.disabled) close(false);
       const current = items.find(item => item.option.selected);
       items.forEach(item => item.setAttribute('aria-selected', String(item === current)));
       picked.classList.toggle('is-placeholder', !current || current.option.value === '');
@@ -94,7 +96,6 @@
       if (!item || item.option.disabled) return;
       select.value = item.option.value;
       select.dispatchEvent(new Event('change', { bubbles: true }));
-      sync();
     }
     function filter() {
       const query = search ? fold(search.value.trim()) : '';
@@ -153,6 +154,8 @@
     if (search) { search.addEventListener('keydown', onKey); search.addEventListener('input', filter); }
     document.addEventListener('pointerdown', event => { if (!wrap.contains(event.target)) close(false); });
     select.addEventListener('invalid', () => { button.focus(); });
+    select.addEventListener('change', sync);
+    new MutationObserver(sync).observe(select, { attributes: true, attributeFilter: ['disabled'] });
     select.form?.addEventListener('reset', () => requestAnimationFrame(sync));
     sync();
   }
@@ -362,4 +365,49 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+
+// Match the calendar's dialog surface for actions that already require confirmation.
+(() => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'hn-confirm';
+  dialog.setAttribute('aria-labelledby', 'hn-confirm-title');
+  dialog.setAttribute('aria-describedby', 'hn-confirm-message');
+  dialog.innerHTML = '<h2 id="hn-confirm-title">Confirm action</h2><p id="hn-confirm-message"></p>'
+    + '<form method="dialog" class="open-form-actions"><button class="btn ghost sm" value="cancel" autofocus>Go back</button>'
+    + '<button class="btn sm" value="confirm">Confirm</button></form>';
+  document.body.append(dialog);
+
+  let pending;
+  let confirmedForm;
+
+  document.addEventListener('submit', event => {
+    const form = event.target, submitter = event.submitter;
+    const message = submitter?.dataset.confirm || form.dataset.confirm;
+    if (!message || form === confirmedForm || event.defaultPrevented) return;
+    if (!dialog.showModal || !form.requestSubmit) {
+      if (!window.confirm(message)) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    if (pending) return;
+    pending = { form, submitter };
+    dialog.returnValue = 'cancel';
+    dialog.querySelector('p').textContent = message;
+    dialog.showModal();
+  });
+
+  dialog.addEventListener('close', () => {
+    const request = pending;
+    pending = null;
+    if (!request || dialog.returnValue !== 'confirm' || !request.form.isConnected) return;
+    const { form, submitter } = request;
+    confirmedForm = form;
+    try {
+      if (submitter) form.requestSubmit(submitter);
+      else form.requestSubmit();
+    } finally {
+      confirmedForm = null;
+    }
+  });
 })();

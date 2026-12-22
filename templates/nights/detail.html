@@ -56,11 +56,11 @@
               <a class="btn ghost sm sc-edit" href="{{ url_for('nights.edit_session', session_id=s.session_id) }}">Edit</a>
               {% if s.seat_rows == 0 %}
               <form method="post" action="{{ url_for('nights.delete_session', session_id=s.session_id) }}"
-                    onsubmit="return confirm('Delete this session permanently? It has no seat reservations.')"><button class="btn ghost sm sc-delete">Delete</button></form>
+                    data-confirm="Delete this session permanently? It has no seat reservations."><button class="btn ghost sm sc-delete">Delete</button></form>
               {% endif %}
               {% endif %}
               <form method="post" action="{{ url_for('nights.cancel_session', session_id=s.session_id) }}"
-                    onsubmit="return confirm('Cancel this session? Its reserved seats are cancelled too.')"><button class="btn ghost sm sc-cancel">Cancel</button></form>
+                    data-confirm="Cancel this session? Its reserved seats are cancelled too."><button class="btn ghost sm sc-cancel">Cancel</button></form>
             {% endif %}
             {% if can_manage and s.status != 'cancelled' %}
             <a class="btn ghost sm sc-scores" href="{{ url_for('results.scores', session_id=s.session_id) }}">{{ 'Results' if s.status == 'finalized' else 'Scores' }}</a>
@@ -103,10 +103,10 @@
           {% endif %}
           <a class="btn ghost" href="{{ url_for('nights.edit_night', night_id=night.night_id) }}">Edit</a>
           <form method="post" action="{{ url_for('nights.cancel_night', night_id=night.night_id) }}"
-                onsubmit="return confirm('Cancel this night? Its sessions and seats are cancelled too.')"><button class="btn ghost">Cancel night</button></form>
+                data-confirm="Cancel this night? Its sessions and seats are cancelled too."><button class="btn ghost">Cancel night</button></form>
         {% else %}
           <form method="post" action="{{ url_for('nights.complete_night', night_id=night.night_id) }}"
-                onsubmit="return confirm('Complete the night? Sessions nobody checked in to will be cancelled.')"><button class="btn">Complete night</button></form>
+                data-confirm="Complete the night? Sessions nobody checked in to will be cancelled."><button class="btn">Complete night</button></form>
         {% endif %}
       </div>
       {% endif %}

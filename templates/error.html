@@ -2,12 +2,12 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <section class="s"><div class="wrap">
-  <div class="card pad gold-top error-card">
+  <div class="error-card plain-error">
     <img class="error-torii" src="{{ url_for('static', filename='img/torii.svg') }}" alt="">
     <span class="kicker">Error {{ code }}</span>
-    <h2 class="page-title">{{ title }}</h2>
-    <p class="sub">{{ text }}</p>
-    <div class="cta" style="margin-top:18px">
+    <h2 class="gp-title">{{ title }}</h2>
+    <p class="gp-by">{{ text }}</p>
+    <div class="open-form-actions">
       <a class="btn" href="{{ url_for('main.home') }}">Back to home</a>
       <a class="btn ghost" href="{{ url_for('catalog.games') }}">Browse games</a>
     </div>
