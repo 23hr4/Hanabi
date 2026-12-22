@@ -381,15 +381,23 @@ def list_nights():
     my_nights, can_host = [], False
     if g.user:
         can_host = _can_host()
+        # nights I host, co-host or joined as a player (role tells which)
         my_nights = query(
-            """SELECT n.night_id, n.title, n.starts_at, n.status,
+            """SELECT n.night_id, n.title, n.starts_at, n.ends_at, n.venue_name, n.status,
                       (SELECT COUNT(*) FROM night_participants p
                        WHERE p.night_id = n.night_id AND p.status = 'joined') AS joined,
-                      n.capacity
+                      n.capacity,
+                      CASE WHEN n.host_id = %(uid)s THEN 'host'
+                           WHEN EXISTS (SELECT 1 FROM co_hosts c
+                                        WHERE c.night_id = n.night_id AND c.user_id = %(uid)s) THEN 'co-host'
+                           ELSE 'player' END AS role
                FROM game_nights n
-               WHERE n.host_id = %s AND n.status IN ('scheduled', 'ongoing')
+               WHERE n.status IN ('scheduled', 'ongoing')
+                 AND (n.host_id = %(uid)s
+                      OR EXISTS (SELECT 1 FROM night_participants p
+                                 WHERE p.night_id = n.night_id AND p.user_id = %(uid)s AND p.status = 'joined'))
                ORDER BY n.starts_at""",
-            (g.user["user_id"],),
+            {"uid": g.user["user_id"]},
         )
     return render_template("nights/list.html", nights=nights, games=games, filters=args, errors=errors,
                            my_nights=my_nights, can_host=can_host)

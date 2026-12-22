@@ -506,3 +506,24 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 :is(.card, main, section, .night-filters, .catalog-filters):has(.hn-select.is-open) { position: relative; z-index: 45; }
 /* not enough room below: the menu opens upward instead */
 .hn-select.drop-up .hn-dd-menu { inset: auto auto calc(100% + 6px) 0; transform-origin: bottom; }
+
+/* ================= Game nights: My nights as horizontal cards ================= */
+.my-nights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin-bottom: 56px; }
+.my-group:only-child .my-group-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.my-group:only-child { grid-column: 1 / -1; }
+.my-group-list { display: grid; gap: 10px; }
+.my-group { display: grid; gap: 10px; align-content: start; }
+.my-group-h { margin: 0 0 2px; font: 600 12px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.my-night { grid-template-columns: 56px minmax(0, 1fr) auto; color: var(--text); text-decoration: none; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.my-night::before { left: 40px; width: 180px; height: 180px; transition: opacity .3s, transform .5s ease-out; }
+.my-night:hover, .my-night:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 22px #040715b0, inset 0 0 0 1px color-mix(in srgb, var(--ink) 55%, transparent); }
+.my-night:hover::before { opacity: .75; transform: rotate(14deg); }
+.my-night:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.mn-date { display: grid; justify-items: center; color: var(--ink); text-shadow: 0 1px 3px #0d0a24; }
+.mn-date b { font: 400 32px/1 Shojumaru, serif; transform: scaleX(.85); }
+.mn-date small { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #eee8ff; }
+.mn-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; align-self: stretch; }
+.mn-role { font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink); }
+.mn-go { margin-top: auto; font-size: 18px; color: var(--muted); transition: color .2s, transform .2s; }
+.my-night:hover .mn-go { color: var(--ink); transform: translate(2px, -2px); }
+@media (max-width: 860px) { .my-nights, .my-group:only-child .my-group-list { grid-template-columns: 1fr; } }
