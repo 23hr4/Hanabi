@@ -284,7 +284,7 @@ def view_profile(username):
                   COUNT(*)                            AS played,
                   COUNT(*) FILTER (WHERE r.is_winner) AS wins,
                   COUNT(DISTINCT s.night_id)          AS nights
-           FROM session_results r
+           FROM session_points r
            JOIN session_seats ss ON ss.session_id = r.session_id AND ss.user_id = r.user_id
            JOIN game_sessions s  ON s.session_id = r.session_id
            JOIN game_nights n    ON n.night_id = s.night_id
@@ -296,7 +296,7 @@ def view_profile(username):
     )
     recent = query(
         """SELECT n.starts_at, ga.game_id, ga.name AS game, r.score, r.final_rank, r.is_winner, r.points_awarded
-           FROM session_results r
+           FROM session_points r
            JOIN game_sessions s ON s.session_id = r.session_id
            JOIN game_nights n   ON n.night_id = s.night_id
            JOIN owned_games og  ON og.owned_game_id = s.owned_game_id

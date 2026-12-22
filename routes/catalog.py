@@ -43,7 +43,7 @@ def games():
 
     rows = query(
         """SELECT g.game_id, g.name, g.min_players, g.max_players, g.avg_play_time_min, g.image_url,
-                  ROUND(10 * g.point_weight) AS win_points,
+                  ROUND(10 * point_weight(g.avg_play_time_min)) AS win_points,
                   STRING_AGG(c.name, ', ' ORDER BY c.name) AS categories,
                   COUNT(*) OVER () AS total
            FROM games g
@@ -77,7 +77,7 @@ def games():
 def game_detail(game_id):
     """One game: details, categories, who owns it (FR-08), top players (Q-02, FR-08)."""
     game = query(
-        """SELECT g.*, ROUND(10 * g.point_weight) AS win_points,
+        """SELECT g.*, ROUND(10 * point_weight(g.avg_play_time_min)) AS win_points,
                   STRING_AGG(c.name, ', ' ORDER BY c.name) AS categories
            FROM games g
            LEFT JOIN game_categories gc ON gc.game_id = g.game_id
@@ -263,21 +263,21 @@ def _read_game_form(form):
 
 def _save_game(game_id, v):
     """INSERT or UPDATE the game and replace its categories in ONE transaction.
-    point_weight is derived from the play time (FR-07): minutes / 30, at least 0.25."""
+    The point weight is not stored: point_weight(avg_play_time_min) computes it (FR-07)."""
     conn = get_db()
     with conn, conn.cursor() as cur:                 # all statements or none
         params = (v["name"], v["release_year"], v["min_players"], v["max_players"], v["avg_play_time_min"],
-                  v["avg_play_time_min"], v["min_age"], v["publisher"], v["description"])
+                  v["min_age"], v["publisher"], v["description"])
         if game_id is None:
             cur.execute(
                 """INSERT INTO games (name, release_year, min_players, max_players, avg_play_time_min,
-                                      point_weight, min_age, publisher, description)
-                   VALUES (%s, %s, %s, %s, %s, GREATEST(0.25, ROUND(%s / 30.0, 2)), %s, %s, %s)
+                                      min_age, publisher, description)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                    RETURNING game_id""", params)
         else:
             cur.execute(
                 """UPDATE games SET name = %s, release_year = %s, min_players = %s, max_players = %s,
-                          avg_play_time_min = %s, point_weight = GREATEST(0.25, ROUND(%s / 30.0, 2)),
+                          avg_play_time_min = %s,
                           min_age = %s, publisher = %s, description = %s
                    WHERE game_id = %s
                    RETURNING game_id""", params + (game_id,))

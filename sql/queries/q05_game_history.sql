@@ -33,7 +33,7 @@ WITH my_sessions AS (
     JOIN users h          ON h.user_id = n.host_id
     JOIN owned_games og   ON og.owned_game_id = s.owned_game_id
     JOIN games ga         ON ga.game_id = og.game_id
-    LEFT JOIN session_results r ON r.session_id = ss.session_id
+    LEFT JOIN session_points r ON r.session_id = ss.session_id
                                AND r.user_id = ss.user_id
                                AND ss.attendance = 'checked_in'
     WHERE ss.user_id = %(user_id)s

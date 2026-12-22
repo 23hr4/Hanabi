@@ -152,7 +152,7 @@ def remove_co_host(night_id, user_id):
     return redirect(url_for("nights.night_detail", night_id=night_id))
 
 
-def _lock_night_and_session(cur, session_id):
+def lock_night_and_session(cur, session_id):
     # Lock the night first so bookings in different sessions can't overlap.
     cur.execute("""
         SELECT n.night_id
@@ -177,7 +177,7 @@ def reserve_seat(session_id):
     params = {"session_id": session_id, "user_id": g.user["user_id"]}
     conn = get_db()
     with conn, conn.cursor() as cur:
-        night_id = _lock_night_and_session(cur, session_id)
+        night_id = lock_night_and_session(cur, session_id)
         cur.execute(Q07, params)
         availability = cur.fetchone()
         if not availability["joined_night"]:
@@ -207,7 +207,7 @@ def cancel_reservation(session_id):
     params = {"session_id": session_id, "user_id": g.user["user_id"]}
     conn = get_db()
     with conn, conn.cursor() as cur:
-        night_id = _lock_night_and_session(cur, session_id)
+        night_id = lock_night_and_session(cur, session_id)
         cur.execute(CANCEL_SEAT_SQL, params)
         cancelled = cur.fetchone()
 
@@ -226,7 +226,7 @@ def check_in(session_id):
     conn = get_db()
     with conn, conn.cursor() as cur:
         if is_post:
-            _lock_night_and_session(cur, session_id)
+            lock_night_and_session(cur, session_id)
         cur.execute("""
             SELECT s.session_id, s.night_id, s.starts_at, n.title AS night_title,
                    game.name AS game_name,

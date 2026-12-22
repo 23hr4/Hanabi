@@ -20,7 +20,7 @@ RETURNING session_id, user_id, score;
 -- R: score sheet of one session, best score first (FR-19).
 -- Params: session_id
 SELECT username, score, final_rank, is_winner, points_awarded 
-FROM session_results r JOIN users u 
+FROM session_points r JOIN users u 
 ON  u.user_id = r.user_id
 WHERE r.session_id = %s 
 ORDER BY r.score DESC;              

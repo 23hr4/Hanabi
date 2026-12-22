@@ -1,9 +1,5 @@
 {% extends "base.html" %}
-{% macro rating_marks(count) -%}
-  <span class="ink-rating" role="img" aria-label="{{ count }} out of 5 stars">
-    {% for i in range(5) %}<i class="ink-star{% if i >= count %} is-dim{% endif %}" aria-hidden="true"></i>{% endfor %}
-  </span>
-{%- endmacro %}
+{% from "_rating_marks.html" import rating_marks %}
 {% block title %}{{ user.username }}{% endblock %}
 {% block content %}
 {% set suits = ['red', 'yellow', 'green', 'blue', 'white'] %}

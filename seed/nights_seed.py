@@ -4,8 +4,10 @@
 import random
 from datetime import date, datetime, timedelta
 
-# All dates are relative to the day init_db runs, so past nights are never left "scheduled".
-TODAY = datetime.combine(date.today(), datetime.min.time())   # "now" for the sample data (midnight)
+# The sample data is generated for a fixed day, so every computer gets the same rows on any day.
+# At the end, seed.py moves every date by (real today - TODAY) days, so past nights are never
+# left "scheduled" and upcoming nights stay in the future.
+TODAY = datetime(2026, 12, 22)                                 # "now" for the sample data (midnight)
 PAST_FROM = (TODAY - timedelta(days=730)).date()               # completed / cancelled nights: last two years
 FUTURE_FROM = (TODAY + timedelta(days=1)).date()               # upcoming nights: from tomorrow
 FUTURE_TO = (TODAY + timedelta(days=120)).date()               # ... to about four months ahead
@@ -174,7 +176,7 @@ def seed_sessions(cur):
             if night["status"] == "cancelled":
                 status = "cancelled"
             else:
-                # ponytail: past sessions stay 'planned'; Zeynep's results seed sets them
+                # past sessions stay 'planned'; Zeynep's results seed sets them
                 # to 'finalized' (with finalized_at/by) when it writes their scores.
                 status = "cancelled" if random.random() < 0.03 else "planned"
             cur.execute(

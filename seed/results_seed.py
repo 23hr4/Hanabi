@@ -52,26 +52,21 @@ def seed_results(cur):
     """)
     open_nights = [row["night_id"] for row in cur.fetchall()]
 
-    # set the ranks, the winners and their points (not for the open nights)
+    # set the ranks (not for the open nights); winners and points follow from them
     cur.execute("""
         -- common table expression
         WITH ranked AS (
-            -- rank every player inside each session, and get the game's point_weight
+            -- rank every player inside each session
 
-            SELECT sr.session_id, sr.user_id, g.point_weight,
+            SELECT sr.session_id, sr.user_id,
                 RANK() OVER (PARTITION BY sr.session_id ORDER BY sr.score DESC) AS player_rank
             FROM session_results sr
             JOIN game_sessions gs ON gs.session_id = sr.session_id
-            JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
-            JOIN games g          ON g.game_id = og.game_id
             WHERE gs.night_id <> ALL(%s)   -- skip the open nights
         )
 
         UPDATE session_results r
-        SET final_rank     = ranked.player_rank,
-            is_winner      = (ranked.player_rank = 1),
-            points_awarded = CASE WHEN ranked.player_rank = 1
-                                  THEN ROUND(10 * ranked.point_weight) ELSE 0 END
+        SET final_rank = ranked.player_rank   -- winner and points follow (view session_points)
         FROM ranked
         WHERE r.session_id = ranked.session_id 
              AND r.user_id = ranked.user_id;
