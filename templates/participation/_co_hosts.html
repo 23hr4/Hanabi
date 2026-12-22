@@ -1,34 +1,32 @@
 {% from 'participation/_duty_fields.html' import duty_fields %}
 {% if is_host and night.status in ('scheduled', 'ongoing') %}
-<section style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)">
-  <h4>Co-hosts</h4>
+<section class="nd-cohosts" aria-labelledby="cohosts-title">
+  <h3 class="nd-subh" id="cohosts-title">Co-hosts</h3>
   {% for member in co_host_members if member.is_co_host %}
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px">
+  <div class="nd-cohost">
     <div>
       <b>{{ member.username }}</b>
-      <div class="sub">
-        {% set duties = ['Provides venue' if member.provides_venue else none,
-                         'Brings games' if member.brings_games else none,
-                         'Manages sessions' if member.manages_sessions else none] %}
-        {{ duties|reject('none')|join(' · ') }}
-      </div>
+      {% set duties = ['Venue' if member.provides_venue else none,
+                       'Games' if member.brings_games else none,
+                       'Sessions' if member.manages_sessions else none] %}
+      <small>{{ duties|reject('none')|join(' · ') }}</small>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn hn-secondary sm" href="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" aria-label="Edit duties for {{ member.username }}">Edit duties</a>
+    <div class="nd-cohost-actions">
+      <a class="btn hn-secondary sm" href="{{ url_for('participation.edit_co_host_duties', night_id=night.night_id, user_id=member.user_id) }}" aria-label="Edit duties for {{ member.username }}">Edit</a>
       <form method="post" action="{{ url_for('participation.remove_co_host', night_id=night.night_id, user_id=member.user_id) }}">
         <button class="btn hn-danger sm" type="submit" aria-label="Remove {{ member.username }} as co-host">Remove</button>
       </form>
     </div>
   </div>
   {% else %}
-  <p class="sub">No co-hosts yet.</p>
+  <p class="nd-empty">No co-hosts yet.</p>
   {% endfor %}
 
   {% set candidates = co_host_members|rejectattr('is_co_host')|list %}
   {% if candidates %}
-  <form method="post" action="{{ url_for('participation.promote_co_host', night_id=night.night_id) }}" style="margin-top:14px">
+  <form class="nd-cohost-form" method="post" action="{{ url_for('participation.promote_co_host', night_id=night.night_id) }}">
     <div class="field">
-      <label for="co-host-user">Participant</label>
+      <label for="co-host-user">Add a participant</label>
       <div class="hn-select">
         <select id="co-host-user" name="user_id" required>
           <option value="">Choose a participant</option>

@@ -407,7 +407,7 @@ def night_detail(night_id):
     )
     sessions = query(
         """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
-                  g.game_id, g.name AS game_name, u.username AS brought_by,
+                  g.game_id, g.name AS game_name, g.image_url, u.username AS brought_by,
                   COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved,
                   COUNT(ss.user_id) AS seat_rows,
                   COUNT(*) FILTER (WHERE ss.user_id = %s AND ss.status = 'reserved') > 0 AS viewer_reserved
