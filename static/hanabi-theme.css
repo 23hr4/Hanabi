@@ -529,4 +529,8 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 @media (max-width: 860px) { .my-nights, .my-group:only-child .my-group-list { grid-template-columns: 1fr; } }
 
 /* Leaderboard: the top three ranks in the card numeral font */
-body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child { font: 400 24px/1 Shojumaru, serif; vertical-align: middle; }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child { font: 400 17px/20px Shojumaru, serif; vertical-align: middle; }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(-n+3) td:first-child::before { vertical-align: top; }   /* same 20px line as the number, so they centre together */
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(1) td:first-child { color: #d9a514; }   /* colours of spark_gold / red / blue */
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(2) td:first-child { color: #e5533a; }
+body[data-ep="results.leaderboard"] .tbl tbody tr:nth-child(3) td:first-child { color: #2b8fd6; }
