@@ -153,7 +153,7 @@ def remove_co_host(night_id, user_id):
 
 
 def lock_night_and_session(cur, session_id):
-    # Lock the night first so bookings in different sessions can't overlap.
+    # Keep night and session locks in the same order for all seat writes.
     cur.execute("""
         SELECT n.night_id
         FROM game_sessions s
@@ -178,6 +178,9 @@ def reserve_seat(session_id):
     conn = get_db()
     with conn, conn.cursor() as cur:
         night_id = lock_night_and_session(cur, session_id)
+        # Serialize bookings for this player across nights.
+        cur.execute("SELECT user_id FROM users WHERE user_id = %s FOR NO KEY UPDATE",
+                    (params["user_id"],))
         cur.execute(Q07, params)
         availability = cur.fetchone()
         if not availability["joined_night"]:

@@ -412,16 +412,23 @@ def night_detail(night_id):
                   g.game_id, g.name AS game_name, u.username AS brought_by,
                   COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved,
                   COUNT(ss.user_id) AS seat_rows,
-                  COUNT(*) FILTER (WHERE ss.user_id = %s AND ss.status = 'reserved') > 0 AS viewer_reserved
+                  COUNT(*) FILTER (WHERE ss.user_id = %(viewer_id)s AND ss.status = 'reserved') > 0 AS viewer_reserved,
+                  EXISTS (
+                      SELECT 1 FROM session_seats r
+                      JOIN game_sessions other USING (session_id)
+                      WHERE r.user_id = %(viewer_id)s AND r.status = 'reserved'
+                        AND other.session_id <> s.session_id AND other.status <> 'cancelled'
+                        AND other.starts_at < s.est_end_at AND s.starts_at < other.est_end_at
+                  ) AS viewer_overlap
            FROM game_sessions s
            JOIN owned_games og ON og.owned_game_id = s.owned_game_id
            JOIN games g ON g.game_id = og.game_id
            JOIN users u ON u.user_id = og.owner_id
            LEFT JOIN session_seats ss ON ss.session_id = s.session_id
-           WHERE s.night_id = %s
+           WHERE s.night_id = %(night_id)s
            GROUP BY s.session_id, g.game_id, u.username
            ORDER BY s.starts_at, s.session_id""",
-        (g.user["user_id"] if g.user else None, night_id),
+        {"viewer_id": g.user["user_id"] if g.user else None, "night_id": night_id},
     )
     is_host = bool(g.user) and g.user["user_id"] == night["host_id"]
     can_manage = bool(g.user) and _can_manage_sessions(night_id, g.user["user_id"])
@@ -689,17 +696,27 @@ def edit_session(session_id):
             values = request.form
             d, errors = _read_session_form(request.form, night, copies, session_id)
             if not errors and (d["starts_at"], d["est_end_at"]) != (s["starts_at"], s["est_end_at"]):
+                # Take the same player locks as reservation, in user ID order.
+                cur.execute(
+                    """SELECT u.user_id
+                       FROM users u
+                       JOIN session_seats seat ON seat.user_id = u.user_id
+                       WHERE seat.session_id = %s AND seat.status = 'reserved'
+                       ORDER BY u.user_id
+                       FOR NO KEY UPDATE OF u""",
+                    (session_id,),
+                )
                 cur.execute(
                     """SELECT 1
                        FROM session_seats current_seat
                        JOIN session_seats other_seat ON other_seat.user_id = current_seat.user_id
                        JOIN game_sessions other ON other.session_id = other_seat.session_id
                        WHERE current_seat.session_id = %s AND current_seat.status = 'reserved'
-                         AND other.night_id = %s AND other.session_id <> current_seat.session_id
+                         AND other.session_id <> current_seat.session_id
                          AND other.status <> 'cancelled' AND other_seat.status = 'reserved'
                          AND other.starts_at < %s AND %s < other.est_end_at
                        LIMIT 1""",
-                    (session_id, s["night_id"], d["est_end_at"], d["starts_at"]),
+                    (session_id, d["est_end_at"], d["starts_at"]),
                 )
                 if cur.fetchone():
                     errors["starts_at"] = "A player with a reserved seat has another session at that time."
