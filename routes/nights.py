@@ -160,6 +160,26 @@ def _can_host():
     return bool(row and row["ok"])
 
 
+def _clashing_night(host_id, starts_at, ends_at, night_id=None):
+    """Another open night of this host at the same time, or None. Back-to-back nights are fine.
+    night_id is set when editing (so the night doesn't clash with itself)."""
+    return query(
+        """SELECT title, starts_at, ends_at FROM game_nights
+           WHERE host_id = %s
+             AND status IN ('scheduled', 'ongoing')
+             AND night_id <> COALESCE(%s, -1)
+             AND starts_at < %s AND %s < ends_at
+           ORDER BY starts_at
+           LIMIT 1""",
+        (host_id, night_id, ends_at, starts_at), one=True,
+    )
+
+
+def _clash_message(clash):
+    return (f"You already host \"{clash['title']}\" at that time "
+            f"({clash['starts_at']:%d %b %H:%M} – {clash['ends_at']:%d %b %H:%M}).")
+
+
 def _get_night_or_404(night_id):
     night = query(
         """SELECT n.*, u.username AS host_username, u.full_name AS host_name
@@ -225,6 +245,12 @@ def _read_int(form, name, low, high, errors, required=True):
     if not low <= value <= high:
         errors[name] = f"Must be between {low} and {high}."
     return value
+
+
+def _read_game_id():
+    """?game_id= from the URL. Not a number, or too big for INT -> None -> no filter."""
+    game_id = request.args.get("game_id", type=int)
+    return game_id if game_id is not None and 0 < game_id <= 2147483647 else None
 
 
 def _read_datetime(form, name, errors):
@@ -359,8 +385,11 @@ def list_nights():
                 params[name] = date.fromisoformat(args[name])
             except ValueError:
                 errors[name] = "Not a valid date."
+    if params["date_from"] and params["date_to"] and params["date_to"] < params["date_from"]:
+        errors["date_to"] = "Can't be before the start date."
+        params["date_to"] = None
     if args.get("game_id"):
-        params["game_id"] = args.get("game_id", type=int)
+        params["game_id"] = _read_game_id()
 
     _expire_old_nights()
     nights = query(Q03, params)
@@ -458,20 +487,27 @@ def new_night():
         if not errors:
             conn = get_db()
             with conn, conn.cursor() as cur:  # night + host as participant: both or neither
-                cur.execute(
-                    """INSERT INTO game_nights (host_id, title, description, venue_name, address, city,
-                                                starts_at, ends_at, capacity,
-                                                min_age, max_age, gender_restriction, min_experience)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                       RETURNING night_id""",
-                    (g.user["user_id"], d["title"], d["description"], d["venue_name"], d["address"], d["city"],
-                     d["starts_at"], d["ends_at"], d["capacity"],
-                     d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"]),
-                )
-                night_id = cur.fetchone()["night_id"]
-                add_participant(cur, night_id, g.user["user_id"])  # Mahmut's function
-            flash("Your game night is created. Now add some sessions.", "success")
-            return _detail(night_id)
+                # Lock the host first, so a double click on Save can't create the night twice.
+                cur.execute("SELECT 1 FROM users WHERE user_id = %s FOR NO KEY UPDATE", (g.user["user_id"],))
+                clash = _clashing_night(g.user["user_id"], d["starts_at"], d["ends_at"])
+                if clash:
+                    errors["starts_at"] = _clash_message(clash)
+                else:
+                    cur.execute(
+                        """INSERT INTO game_nights (host_id, title, description, venue_name, address, city,
+                                                    starts_at, ends_at, capacity,
+                                                    min_age, max_age, gender_restriction, min_experience)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                           RETURNING night_id""",
+                        (g.user["user_id"], d["title"], d["description"], d["venue_name"], d["address"], d["city"],
+                         d["starts_at"], d["ends_at"], d["capacity"],
+                         d["min_age"], d["max_age"], d["gender_restriction"], d["min_experience"]),
+                    )
+                    night_id = cur.fetchone()["night_id"]
+                    add_participant(cur, night_id, g.user["user_id"])  # Mahmut's function
+            if not errors:
+                flash("Your game night is created. Now add some sessions.", "success")
+                return _detail(night_id)
     return render_template("nights/night_form.html", night=None, values=request.form, errors=errors)
 
 
@@ -495,6 +531,10 @@ def edit_night(night_id):
                            (night_id,), one=True)["n"]
             if d["capacity"] < joined:
                 errors["capacity"] = f"{joined} people already joined; capacity can't be lower."
+            biggest = query("SELECT COALESCE(MAX(capacity), 0) AS n FROM game_sessions "
+                            "WHERE night_id = %s AND status <> 'cancelled'", (night_id,), one=True)["n"]
+            if "capacity" not in errors and d["capacity"] < biggest:
+                errors["capacity"] = f"A session has {biggest} seats; lower its seats first."
         if d["starts_at"] and d["ends_at"] and not errors:
             outside = query(
                 """SELECT COUNT(*) AS n FROM game_sessions
@@ -503,6 +543,11 @@ def edit_night(night_id):
                 (night_id, d["starts_at"], d["ends_at"]), one=True)["n"]
             if outside:
                 errors["starts_at"] = f"{outside} session(s) would fall outside the new times; edit them first."
+            # only when the time changes, so other fields can always be edited
+            elif (d["starts_at"], d["ends_at"]) != (night["starts_at"], night["ends_at"]):
+                clash = _clashing_night(g.user["user_id"], d["starts_at"], d["ends_at"], night_id)
+                if clash:
+                    errors["starts_at"] = _clash_message(clash)
         if not errors:
             # The WHERE repeats the rules, in case someone joined while the form was open.
             row = execute(
@@ -682,6 +727,11 @@ def edit_session(session_id):
             flash(f"Sessions of a {s['night_status']} night can't be edited.", "error")
             return _detail(s["night_id"])
 
+        if query("SELECT 1 FROM session_seats WHERE session_id = %s AND attendance <> 'pending' LIMIT 1",
+                 (session_id,), one=True):
+            flash("Check-in has started, so this session can't be edited.", "error")
+            return _detail(s["night_id"])
+
         night = _get_night_or_404(s["night_id"])
         copies = _session_copies(s["night_id"])
         errors, values = {}, _as_form(s)
@@ -828,7 +878,7 @@ def history():
     The logged-in member's finalized sessions, newest first; no-shows on their own lines.
     The totals come from the same query (window functions), so they follow the game filter."""
     uid = g.user["user_id"]
-    game_id = request.args.get("game_id", type=int)  # not a number -> None -> no filter
+    game_id = _read_game_id()
     rows = query(Q05, {"user_id": uid, "game_id": game_id})
 
     # games in my history, for the filter dropdown
