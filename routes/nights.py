@@ -227,6 +227,12 @@ def _read_int(form, name, low, high, errors, required=True):
     return value
 
 
+def _read_game_id():
+    """?game_id= from the URL. Not a number, or too big for INT -> None -> no filter."""
+    game_id = request.args.get("game_id", type=int)
+    return game_id if game_id is not None and 0 < game_id <= 2147483647 else None
+
+
 def _read_datetime(form, name, errors):
     try:
         return datetime.strptime(form.get(name, ""), DT_FORMAT)
@@ -359,8 +365,11 @@ def list_nights():
                 params[name] = date.fromisoformat(args[name])
             except ValueError:
                 errors[name] = "Not a valid date."
+    if params["date_from"] and params["date_to"] and params["date_to"] < params["date_from"]:
+        errors["date_to"] = "Can't be before the start date."
+        params["date_to"] = None
     if args.get("game_id"):
-        params["game_id"] = args.get("game_id", type=int)
+        params["game_id"] = _read_game_id()
 
     _expire_old_nights()
     nights = query(Q03, params)
@@ -495,6 +504,10 @@ def edit_night(night_id):
                            (night_id,), one=True)["n"]
             if d["capacity"] < joined:
                 errors["capacity"] = f"{joined} people already joined; capacity can't be lower."
+            biggest = query("SELECT COALESCE(MAX(capacity), 0) AS n FROM game_sessions "
+                            "WHERE night_id = %s AND status <> 'cancelled'", (night_id,), one=True)["n"]
+            if "capacity" not in errors and d["capacity"] < biggest:
+                errors["capacity"] = f"A session has {biggest} seats; lower its seats first."
         if d["starts_at"] and d["ends_at"] and not errors:
             outside = query(
                 """SELECT COUNT(*) AS n FROM game_sessions
@@ -682,6 +695,11 @@ def edit_session(session_id):
             flash(f"Sessions of a {s['night_status']} night can't be edited.", "error")
             return _detail(s["night_id"])
 
+        if query("SELECT 1 FROM session_seats WHERE session_id = %s AND attendance <> 'pending' LIMIT 1",
+                 (session_id,), one=True):
+            flash("Check-in has started, so this session can't be edited.", "error")
+            return _detail(s["night_id"])
+
         night = _get_night_or_404(s["night_id"])
         copies = _session_copies(s["night_id"])
         errors, values = {}, _as_form(s)
@@ -828,7 +846,7 @@ def history():
     The logged-in member's finalized sessions, newest first; no-shows on their own lines.
     The totals come from the same query (window functions), so they follow the game filter."""
     uid = g.user["user_id"]
-    game_id = request.args.get("game_id", type=int)  # not a number -> None -> no filter
+    game_id = _read_game_id()
     rows = query(Q05, {"user_id": uid, "game_id": game_id})
 
     # games in my history, for the filter dropdown
