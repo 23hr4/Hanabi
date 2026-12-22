@@ -1,7 +1,7 @@
 """Hanabi – Flask application entry point. Start with:  flask run"""
 import os
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, render_template, session, flash
 
 from db import close_db, query
 from routes.catalog import bp as catalog_bp
@@ -21,11 +21,14 @@ for bp in (main_bp, catalog_bp, users_bp, nights_bp, participation_bp, results_b
 ERRORS = {
     403: ("Not allowed", "You don't have permission to do this. Log in with the right account and try again."),
     404: ("Page not found", "This page or record doesn't exist. It may have been removed, or the link is wrong."),
+    500: ("Something went wrong", "The server could not finish this request. Nothing was half-saved: try again, "
+                                  "and if it keeps happening, tell the team what you were doing."),
 }
 
 
 @app.errorhandler(403)
 @app.errorhandler(404)
+@app.errorhandler(500)
 def error_page(e):
     """Hanabi-styled pages for abort(403) / abort(404) and unknown URLs."""
     title, text = ERRORS[e.code]
@@ -38,9 +41,16 @@ def table_exists(name):
 
 @app.before_request
 def load_current_user():
-    """g.user = the logged-in user (dict) or None. Every page can use it."""
+    """g.user = the logged-in user (dict) or None. Every page can use it.
+    A user suspended/removed while logged in is logged out on their next request."""
     g.user = None
     uid = session.get("user_id")
     if uid and table_exists("users"):
-        g.user = query("SELECT user_id, username, full_name, role FROM users WHERE user_id = %s", (uid,), one=True)
-
+        user = query("SELECT user_id, username, full_name, role, account_status "
+                     "FROM users WHERE user_id = %s", (uid,), one=True)
+        if user is None or user["account_status"] != "active":
+            session.clear()
+            if user is not None:
+                flash("Your account has been suspended. Please contact an admin.", "error")
+            return
+        g.user = user

@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from db import execute, get_db, query
 from routes.nights import mark_session_finalized   # Sudenaz's helper
 from routes.users import login_required, load_query, Q06_TOP_HOSTS   # Şevval's login, query loader, Q-06
+from routes.participation import LEAVE_NIGHT_SQL   # Mahmut's "leave night" SQL
 from psycopg2 import errors  
 
 bp = Blueprint("results", __name__)
@@ -62,7 +63,7 @@ def scores(session_id):
         """SELECT u.user_id, u.username, r.score, r.final_rank, r.is_winner, r.points_awarded
            FROM session_seats ss
            JOIN users u ON u.user_id = ss.user_id
-           LEFT JOIN session_results r ON r.session_id = ss.session_id AND r.user_id = ss.user_id
+           LEFT JOIN session_points r ON r.session_id = ss.session_id AND r.user_id = ss.user_id
            WHERE ss.session_id = %s AND ss.status = 'reserved' AND ss.attendance = 'checked_in'
            ORDER BY r.score DESC NULLS LAST, u.username""",
         (session_id,),
@@ -143,22 +144,16 @@ def finalize(session_id):
             if c["scored"] < c["players"]:
                 raise ValueError("Enter a score for every player first.")
 
-            # ranks, winner and points
+            # ranks; winner and points follow from them (view session_points)
             cur.execute(
                 """WITH ranked AS (
-                       SELECT sr.session_id, sr.user_id, g.point_weight,
+                       SELECT sr.session_id, sr.user_id,
                               RANK() OVER (ORDER BY sr.score DESC) AS player_rank
                        FROM session_results sr
-                       JOIN game_sessions gs ON gs.session_id = sr.session_id
-                       JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
-                       JOIN games g          ON g.game_id = og.game_id
                        WHERE sr.session_id = %s
                    )
                    UPDATE session_results r
-                   SET final_rank     = ranked.player_rank,
-                       is_winner      = (ranked.player_rank = 1),
-                       points_awarded = CASE WHEN ranked.player_rank = 1
-                                             THEN ROUND(10 * ranked.point_weight) ELSE 0 END
+                   SET final_rank = ranked.player_rank
                    FROM ranked
                    WHERE r.session_id = ranked.session_id AND r.user_id = ranked.user_id""",
                 (session_id,),
@@ -350,7 +345,18 @@ def admin_report(report_id):
                         "UPDATE users SET account_status = %s WHERE user_id = %s AND role <> 'admin'",
                         (new_status, report["reported_id"]),
                     )
-                    flash(f"{report['reported']} is now {new_status}.", "success")
+                    if cur.rowcount:      # the account really changed (not an admin)
+                        # take them out of upcoming nights, the same way "Leave night" does
+                        cur.execute(
+                            """SELECT p.night_id FROM night_participants p
+                               JOIN game_nights n ON n.night_id = p.night_id
+                               WHERE p.user_id = %s AND p.status = 'joined' AND n.status = 'scheduled'""",
+                            (report["reported_id"],),
+                        )
+                        nights = [row["night_id"] for row in cur.fetchall()]
+                        for night_id in nights:
+                            cur.execute(LEAVE_NIGHT_SQL, {"night_id": night_id, "user_id": report["reported_id"]})
+                        flash(f"{report['reported']} is now {new_status} and left {len(nights)} upcoming night(s).", "success")
             flash("Report updated.", "success")
             return redirect(url_for("results.admin_report", report_id=report_id))
 

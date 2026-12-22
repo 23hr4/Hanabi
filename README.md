@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="design%20example%20assets/readme/banner.png" alt="Hanabi – board game nights, lit up">
+  <img src="docs/readme/banner.png" alt="Hanabi – board game nights, lit up">
 </p>
 
 <p align="center">
@@ -18,19 +18,19 @@
 </p>
 
 <p align="center">
-  <img src="design%20example%20assets/readme/home.png" width="49%" alt="Home page">
-  <img src="design%20example%20assets/readme/catalog.png" width="49%" alt="Game catalog">
+  <img src="docs/readme/home.png" width="49%" alt="Home page">
+  <img src="docs/readme/catalog.png" width="49%" alt="Game catalog">
 </p>
 
 ## The team
 
 | | Member | Area | Tables |
 |:-:|---|---|---|
-| <img src="design%20example%20assets/readme/icon_sakura.svg" width="26"> | **Zehra Erdem** (leader) | Game catalog & libraries | categories, games, game_categories, owned_games |
-| <img src="design%20example%20assets/readme/icon_dragonfly.svg" width="26"> | **Şevval Tüfekçi** | Accounts, profiles & host ratings | users, host_ratings |
-| <img src="design%20example%20assets/readme/icon_fan.svg" width="26"> | **Sudenaz Hasret** | Game nights & sessions | game_nights, game_sessions |
-| <img src="design%20example%20assets/readme/icon_star.svg" width="26"> | **Mahmut Kartal** | Participation, seats & check-in | night_participants, co_hosts, session_seats |
-| <img src="design%20example%20assets/readme/icon_cloud.svg" width="26"> | **Zeynep Battal** | Scores, leaderboard & reports | session_results, player_reports |
+| <img src="docs/readme/icon_sakura.svg" width="26"> | **Zehra Erdem** (leader) | Game catalog & libraries | categories, games, game_categories, owned_games |
+| <img src="docs/readme/icon_dragonfly.svg" width="26"> | **Şevval Tüfekçi** | Accounts, profiles & host ratings | users, host_ratings |
+| <img src="docs/readme/icon_fan.svg" width="26"> | **Sudenaz Hasret** | Game nights & sessions | game_nights, game_sessions |
+| <img src="docs/readme/icon_star.svg" width="26"> | **Mahmut Kartal** | Participation, seats & check-in | night_participants, co_hosts, session_seats |
+| <img src="docs/readme/icon_cloud.svg" width="26"> | **Zeynep Battal** | Scores, leaderboard & reports | session_results, player_reports |
 
 ## Running Hanabi from a fresh clone
 
@@ -53,9 +53,13 @@
    `hanabi` on `localhost:5432` as user `postgres`. `.env` is never committed.
 5. **Build the database:** `python init_db.py`
    This drops everything in the `hanabi` database, creates the 13 tables from `sql/schema/` (with their
-   constraints, indexes and triggers) and fills them with sample data from `seed/`. It takes about 10–30 seconds
-   and gives the same data on every computer (fixed random seed). Run it again any time to start from scratch.
+   constraints, indexes, triggers, the `point_weight()` function and the `session_points` view) and fills them
+   with sample data from `seed/`. It takes about 10–30 seconds. The data is the same on every computer and on
+   every day: it is generated with a fixed random seed for a fixed day (22 December 2026), then every date is
+   moved to today, so past nights are in the past and upcoming nights in the coming weeks.
+   Run it again any time to start from scratch (and on the morning of a demo, so the upcoming nights are fresh).
 6. **Start the app:** `flask run`, then open http://localhost:5000.
+   `FLASK_DEBUG=0` in `.env` shows Hanabi's own error pages; set it to `1` only while coding.
 
 If PowerShell says "running scripts is disabled", run the same commands in **cmd**.
 
@@ -66,16 +70,36 @@ Every sample account has the password **`hanabi123`**.
 | Log in as | Role | Can do |
 |---|---|---|
 | `zehra`, `sevval`, `sudenaz`, `mahmut`, `zeynep` (or `<name>@hanabi.test`) | admin, host | everything: admin game catalog, player reports, hosting nights |
-| any other sample user, e.g. from the leaderboard or a night page | member | join nights, reserve seats, rate hosts, report players; members with hosting turned on can also host nights and keep a game library |
+| `gulozgedumanli` | member, host | hosts upcoming nights 1394, 1401, 1436; keeps a game library; no admin pages |
+| `mumtaze.akar` | member, co-host | co-host of night 1350 (host `fennicetin`): manages sessions and check-in there, but can't finalize or delete the night |
+| `colpan.duran` | member | join nights, reserve seats, rate hosts, report players (hosting turned off) |
+| any other sample user, e.g. from the leaderboard or a night page | member | the same; members with hosting turned on can also host nights and keep a game library |
 
 You can also register a new account at `/register`. Passwords are stored only as bcrypt hashes.
 
 ### What is in the sample data
 
-About 1,000 users, 2,000 board games in 83 categories (from BoardGameGeek), 1,700 owned copies,
-1,450 game nights with 5,800 sessions, 15,000 seat reservations, 13,000 results, 3,000 host ratings and 100 player reports.
+1,005 users, 2,000 board games in 83 categories (from BoardGameGeek), 1,684 owned copies,
+1,450 game nights with 5,732 sessions, 15,268 seat reservations, 13,157 results, 3,000 host ratings and 100 player reports.
 The game catalog comes from `data/games.csv`, built by `scripts/build_games_csv.py` from the BoardGameGeek
 dataset (Kaggle, republished by TidyTuesday 2022-01-25). Everything else is generated by `seed/` (Faker, `tr_TR`).
+
+### Where to find the ten complex queries
+
+| Query | Page |
+|---|---|
+| Q-01 leaderboard | `/leaderboard` |
+| Q-02 top players of one game | a game's page, `/games/<id>` |
+| Q-03 upcoming nights with open seats (filters) | `/nights` |
+| Q-04 nights the logged-in member may join | `/nights?joinable=1` ("Eligible nights") |
+| Q-05 my game history with totals | `/history` |
+| Q-06 host rating summary | a host's profile, `/profile/<username>?tab=host` |
+| Q-07 seat availability check | the night page, when reserving a seat |
+| Q-08 trending games and categories (last 90 days) | `/games` |
+| Q-09 problem players (admin) | `/admin/problem-players` |
+| Q-10 attendance streaks | a profile, `/profile/<username>` |
+
+Each query is a plain `.sql` file in `sql/queries/`, read by the route and run with parameters.
 
 ### If something goes wrong
 

@@ -5,6 +5,7 @@
 import random
 from datetime import timedelta
 from routes.nights import mark_session_finalized   # Sudenaz's helper
+from routes.participation import LEAVE_NIGHT_SQL   # Mahmut's "leave night" SQL
 
 
 def seed_results(cur):
@@ -51,26 +52,21 @@ def seed_results(cur):
     """)
     open_nights = [row["night_id"] for row in cur.fetchall()]
 
-    # set the ranks, the winners and their points (not for the open nights)
+    # set the ranks (not for the open nights); winners and points follow from them
     cur.execute("""
         -- common table expression
         WITH ranked AS (
-            -- rank every player inside each session, and get the game's point_weight
+            -- rank every player inside each session
 
-            SELECT sr.session_id, sr.user_id, g.point_weight,
+            SELECT sr.session_id, sr.user_id,
                 RANK() OVER (PARTITION BY sr.session_id ORDER BY sr.score DESC) AS player_rank
             FROM session_results sr
             JOIN game_sessions gs ON gs.session_id = sr.session_id
-            JOIN owned_games og   ON og.owned_game_id = gs.owned_game_id
-            JOIN games g          ON g.game_id = og.game_id
             WHERE gs.night_id <> ALL(%s)   -- skip the open nights
         )
 
         UPDATE session_results r
-        SET final_rank     = ranked.player_rank,
-            is_winner      = (ranked.player_rank = 1),
-            points_awarded = CASE WHEN ranked.player_rank = 1
-                                  THEN ROUND(10 * ranked.point_weight) ELSE 0 END
+        SET final_rank = ranked.player_rank   -- winner and points follow (view session_points)
         FROM ranked
         WHERE r.session_id = ranked.session_id 
              AND r.user_id = ranked.user_id;
@@ -196,4 +192,12 @@ def seed_reports(cur):
     # apply the decision to the accounts too, like the admin page does
     if suspended:
         cur.execute("UPDATE users SET account_status = 'suspended' WHERE user_id = ANY(%s)", (suspended,))
+        # and take them out of upcoming nights, the same way "Leave night" does
+        cur.execute("""SELECT p.night_id, p.user_id FROM night_participants p
+                       JOIN game_nights n ON n.night_id = p.night_id
+                       WHERE p.user_id = ANY(%s) AND p.status = 'joined' AND n.status = 'scheduled'""",
+                    (suspended,))
+        rows = cur.fetchall()
+        for r in rows:
+            cur.execute(LEAVE_NIGHT_SQL, {"night_id": r["night_id"], "user_id": r["user_id"]})
     print(f"  player_reports: {len(chosen)} rows, {len(suspended)} users suspended")

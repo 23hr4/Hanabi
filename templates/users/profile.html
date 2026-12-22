@@ -116,7 +116,7 @@
         {% for n in host.nights %}
         <tr>
           <td>{{ n.starts_at.strftime('%d %b %Y') }}</td>
-          <td>{{ n.title }}</td>
+          <td><a href="{{ url_for('nights.night_detail', night_id=n.night_id) }}">{{ n.title }}</a></td>
           <td>{{ n.city }}</td>
           <td>{{ n.joined }}/{{ n.capacity }}</td>
           <td>{{ n.status }}</td>

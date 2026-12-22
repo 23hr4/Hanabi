@@ -37,7 +37,13 @@ nav.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 nav.top a.l { font-size: 14px; color: var(--muted); }
 nav.top a.l.on { color: var(--text); }
 nav.top a.l.on::after { content: ""; display: block; height: 2px; background: var(--gold); margin-top: 3px; border-radius: 2px; }
-@media (max-width: 760px) { nav.top a.l { display: none; } }
+/* phones: the links move to a second row that can be swiped sideways (NFR-06: usable on mobile) */
+@media (max-width: 760px) {
+  nav.top .wrap { flex-wrap: wrap; height: auto; gap: 6px 16px; padding-top: 10px; padding-bottom: 8px; }
+  nav.top .logo { flex: 1 0 auto; }
+  nav.top a.l { order: 2; font-size: 13px; white-space: nowrap; }
+  nav.top .wrap { overflow-x: auto; scrollbar-width: none; }
+}
 
 /* ================= BUTTONS / CHIPS ================= */
 .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font-weight: 700; font-size: 14px; padding: 12px 22px;
@@ -389,3 +395,7 @@ body.logo-flying .hero .wordmark { opacity: 0; }
 /* home: the landscape melts into the page colour instead of ending on a line */
 .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px; pointer-events: none; z-index: 1;
   background: linear-gradient(transparent, var(--ink)); }
+
+/* phones: wide tables scroll sideways inside their card instead of being cut off */
+@media (max-width: 760px) { .tbl { display: block; overflow-x: auto; white-space: nowrap; } }
+body[data-ep="results.leaderboard"] .tbl td:first-child { white-space: nowrap; }
