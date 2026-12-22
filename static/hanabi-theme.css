@@ -79,10 +79,10 @@ nav.top .logout .btn.ghost::before { display: none; }
   border-radius: calc(var(--r) - 6px); border: 1px solid var(--line-soft); background: rgba(5, 9, 35, .6); transition: border-color .2s, box-shadow .2s; }
 .hn-dd-button:hover { border-color: rgba(242, 193, 78, .45); }
 .hn-select.is-open .hn-dd-button { border-color: var(--hn-suit, var(--gold)); }
-.hn-dd-picked { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.hn-dd-picked > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hn-dd-picked { display: flex; flex: 1 1 0; align-items: center; gap: 9px; min-width: 0; }   /* takes all the room left of the chevron */
+.hn-dd-picked > span:last-child { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hn-dd-picked.is-placeholder { color: var(--muted); }
-.hn-dd-picked .hn-choice-mark { flex-basis: 22px; height: 22px; }
+.hn-dd-picked .hn-choice-mark { flex: 0 0 22px; height: 22px; }
 .hn-dd-picked:not(.is-placeholder) .hn-choice-mark { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hn-suit, #8ed7ff) 65%, transparent)); }
 .hn-dd-picked:not(.is-placeholder) .hn-choice-mark::before { opacity: 1; background: var(--hn-suit, #8ed7ff); }
 .hn-dd-chevron { flex: none; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: 45deg; translate: 0 -2px; transition: rotate .2s; }
