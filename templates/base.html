@@ -56,7 +56,7 @@
 {% endif %}
 
 {% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}<div class="wrap flashes">{% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% if messages %}<div class="wrap flashes toasts" role="status" aria-live="polite">{% for cat, m in messages %}<div class="flash toast {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}
 
 <main>{% block content %}{% endblock %}</main>

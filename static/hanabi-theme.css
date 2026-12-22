@@ -452,3 +452,41 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .sc-actions .btn.sc-cancel  { color: #ffb3a9; }
 .sc-actions .btn.sc-delete  { color: #ff8893; }
 .sc-actions .btn.ghost:hover { filter: brightness(1.15); }
+
+/* ================= Toasts (flash messages) =================
+   Top right, a firework pops on the left edge with a few mini sparks around it; the toast fades out after
+   a few seconds or when clicked. Without JavaScript they stay as plain messages under the nav. */
+.toasts.is-live { position: fixed; z-index: 60; top: 78px; right: 20px; left: auto; width: min(380px, calc(100vw - 40px)); margin: 0; padding: 0; display: grid; gap: 10px; pointer-events: none; }
+.toast { --ink: #9be8a8; --fw: var(--hn-mini-peony); }
+.toast.error { --ink: #ff8893; --fw: var(--hn-mini-chrysanthemum); }
+.toasts.is-live .toast { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 12px 40px 12px 14px; overflow: visible; cursor: pointer; pointer-events: auto;
+  color: var(--text); font-size: 14px; line-height: 1.4; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 12px;
+  background: radial-gradient(ellipse 60% 140% at 0% 50%, color-mix(in srgb, var(--ink) 18%, transparent), transparent 70%), #141a4ef2;
+  box-shadow: 0 18px 36px -12px #000c, inset 0 1px 0 #ffffff12; backdrop-filter: blur(8px);
+  animation: toast-in .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+.toasts.is-live .toast.error { color: #ffe3de; }
+.toasts.is-live .toast.is-leaving { animation: toast-out .35s ease-in forwards; }
+/* the firework: a burst that pops, with three mini sparks flying out around it */
+.toast-fw { position: relative; flex: 0 0 30px; height: 30px; }
+.toast-fw::before { content: ""; position: absolute; inset: 0; background: var(--ink); mask: var(--fw) center / contain no-repeat;
+  filter: drop-shadow(0 0 6px var(--ink)); animation: toast-pop .7s cubic-bezier(.2, .9, .3, 1.3) .1s both; }
+.toast-fw i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ink); mask: var(--hn-mini-ring) center / contain no-repeat;
+  opacity: 0; animation: toast-spark 1.1s ease-out both; }
+.toast-fw i:nth-child(1) { --dx: -20px; --dy: -18px; animation-delay: .3s; }
+.toast-fw i:nth-child(2) { --dx: 22px;  --dy: -14px; animation-delay: .38s; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+.toast-fw i:nth-child(3) { --dx: 4px;   --dy: 22px;  animation-delay: .46s; width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+.toast-close { position: absolute; top: 50%; right: 12px; translate: 0 -50%; width: 18px; height: 18px; opacity: .55; transition: opacity .2s; }
+.toast-close::before, .toast-close::after { content: ""; position: absolute; left: 8px; top: 2px; width: 2px; height: 14px; border-radius: 2px; background: currentColor; }
+.toast-close::before { rotate: 45deg; } .toast-close::after { rotate: -45deg; }
+.toast:hover .toast-close { opacity: 1; }
+/* time left, as a thin line along the bottom */
+.toast-timer { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--ink); opacity: .55; transform-origin: left; animation: toast-timer var(--life, 5s) linear forwards; }
+.toast:hover .toast-timer { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(40px) scale(.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(40px) scale(.96); } }
+@keyframes toast-pop { 0% { transform: scale(.1) rotate(-40deg); opacity: 0; } 55% { transform: scale(1.35) rotate(10deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes toast-spark { 0% { transform: translate(0, 0) scale(.2); opacity: 0; } 25% { opacity: 1; } 70% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: .9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.8); opacity: .55; } }
+@keyframes toast-timer { to { transform: scaleX(0); } }
+@media (max-width: 520px) { .toasts.is-live { top: 70px; right: 12px; width: calc(100vw - 24px); } }
+@media (prefers-reduced-motion: reduce) { .toasts.is-live .toast, .toast-fw::before, .toast-fw i { animation: none !important; opacity: 1; } .toast-fw i { display: none; } }
