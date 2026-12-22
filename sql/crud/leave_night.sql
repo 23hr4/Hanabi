@@ -19,13 +19,15 @@ WITH left_member AS (
 ),
 cancelled_seats AS (
     UPDATE session_seats seat
-    SET status = 'cancelled', attendance = 'pending',
-        checked_in_at = NULL, checked_in_by = NULL
+    SET status = 'cancelled'
     FROM game_sessions s
     JOIN left_member p ON p.night_id = s.night_id
     WHERE seat.session_id = s.session_id
       AND seat.user_id = p.user_id
       AND seat.status = 'reserved'
+      -- Keep attendance and finalized session history.
+      AND seat.attendance = 'pending'
+      AND s.status IN ('planned', 'in_progress')
     RETURNING seat.session_id
 ),
 removed_co_host AS (
