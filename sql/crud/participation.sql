@@ -45,4 +45,7 @@ WHERE seat.session_id = s.session_id
   AND s.starts_at <= STATEMENT_TIMESTAMP()
   AND s.status IN ('planned', 'in_progress')
   AND n.status = 'ongoing'
+  -- A player who left the night can't be checked in.
+  AND EXISTS (SELECT 1 FROM night_participants p
+              WHERE p.night_id = s.night_id AND p.user_id = seat.user_id AND p.status = 'joined')
 RETURNING seat.session_id, seat.user_id, seat.attendance, seat.checked_in_at, seat.checked_in_by;

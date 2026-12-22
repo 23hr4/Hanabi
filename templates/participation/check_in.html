@@ -12,9 +12,9 @@
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
       <div>
         <b>{{ seat.username }}</b>
-        <span class="sub"> · {{ seat.attendance|replace('_', ' ')|capitalize }}</span>
+        <span class="sub"> · {{ seat.attendance|replace('_', ' ')|capitalize }}{{ ' · left the night' if seat.left_night }}</span>
       </div>
-      {% if session.check_in_open and seat.attendance != 'checked_in' %}
+      {% if session.check_in_open and seat.attendance != 'checked_in' and not seat.left_night %}
       <form method="post" action="{{ url_for('participation.check_in', session_id=session.session_id) }}">
         <input type="hidden" name="user_id" value="{{ seat.user_id }}">
         <button class="btn sm" type="submit" name="attendance" value="checked_in">Check in</button>
