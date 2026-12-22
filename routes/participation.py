@@ -266,13 +266,16 @@ def check_in(session_id):
                 if cur.fetchone():
                     flash("Attendance saved.", "success")
                 else:
-                    flash("This seat cannot be updated. Check the session and reservation status.", "error")
+                    flash("This seat cannot be updated. Check the session, the reservation, "
+                          "and that the player is still in the night.", "error")
             return redirect(url_for("participation.check_in", session_id=session_id))
 
         cur.execute("""
-            SELECT u.user_id, u.username, seat.attendance
+            SELECT u.user_id, u.username, seat.attendance, p.status = 'left' AS left_night
             FROM session_seats seat
             JOIN users u USING (user_id)
+            JOIN game_sessions s USING (session_id)
+            LEFT JOIN night_participants p ON p.night_id = s.night_id AND p.user_id = seat.user_id
             WHERE seat.session_id = %s AND seat.status = 'reserved'
             ORDER BY u.username
         """, (session_id,))
