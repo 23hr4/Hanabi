@@ -104,7 +104,7 @@ def seed_seats(cur):
         JOIN owned_games og ON og.owned_game_id = s.owned_game_id
         JOIN games g ON g.game_id = og.game_id
         WHERE s.status <> 'cancelled' AND n.status <> 'cancelled'
-        ORDER BY s.night_id, s.starts_at, s.session_id
+        ORDER BY s.starts_at, s.session_id
     """)
     sessions = cur.fetchall()
 
@@ -113,11 +113,11 @@ def seed_seats(cur):
     for session in sessions:
         night_id = session["night_id"]
         starts_at = session["starts_at"]
-        # Keep each player's last session end time.
+        # Track each player's availability across all nights.
         available = [
             participant for participant in participants_by_night.get(night_id, [])
             if participant["joined_at"] <= starts_at
-            and busy_until.get((night_id, participant["user_id"]), starts_at) <= starts_at
+            and busy_until.get(participant["user_id"], starts_at) <= starts_at
         ]
         player_count = min(session["capacity"], len(available))
         if player_count < session["min_players"]:
@@ -145,7 +145,7 @@ def seed_seats(cur):
                     (session_id, user_id, reserved_at, attendance, checked_in_at, checked_in_by)
                 VALUES (%s, %s, %s, %s, %s, %s)
             """, (session["session_id"], user_id, player["joined_at"], attendance, checked_in_at, checked_in_by))
-            busy_until[(night_id, user_id)] = session["est_end_at"]
+            busy_until[user_id] = session["est_end_at"]
             seat_count += 1
 
     print(f"      {seat_count} session seats ({skipped_sessions} sessions below the player minimum)")
