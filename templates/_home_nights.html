@@ -7,7 +7,7 @@
   <li><a href="{{ url_for('nights.night_detail', night_id=n.night_id) }}" data-suit="{{ inks[n.night_id % 5] }}">
     <time datetime="{{ n.starts_at.strftime('%Y-%m-%d') }}"><b>{{ n.starts_at.day }}</b><span>{{ n.starts_at.strftime('%b') }}</span></time>
     <span class="hn-info"><strong>{{ n.title }}</strong><span>{{ n.starts_at.strftime('%a %H:%M') }} · {{ n.venue_name }}</span></span>
-    <span class="hn-side">{% if n.role %}<em>{{ n.role }}</em>{% endif %}<span>{{ n.joined }}/{{ n.capacity }}</span></span>
+    <span class="hn-side">{% if n.role and n.role != 'player' %}<em>{{ n.role|capitalize }}</em>{% endif %}<span>{{ n.joined }}/{{ n.capacity }}</span></span>
   </a></li>
   {% endfor %}
 </ul>

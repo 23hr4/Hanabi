@@ -36,6 +36,7 @@ SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "queries"
 Q03 = (SQL_DIR / "q03_open_nights.sql").read_text(encoding="utf-8")
 Q04 = (SQL_DIR / "q04_eligible_nights.sql").read_text(encoding="utf-8")
 Q05 = (SQL_DIR / "q05_game_history.sql").read_text(encoding="utf-8")
+MY_NIGHTS = (SQL_DIR.parent / "crud" / "my_nights.sql").read_text(encoding="utf-8")
 
 GENDERS = ("female", "male")
 LEVELS = ("beginner", "intermediate", "expert")
@@ -381,24 +382,7 @@ def list_nights():
     my_nights, can_host = [], False
     if g.user:
         can_host = _can_host()
-        # nights I host, co-host or joined as a player (role tells which)
-        my_nights = query(
-            """SELECT n.night_id, n.title, n.starts_at, n.ends_at, n.venue_name, n.status,
-                      (SELECT COUNT(*) FROM night_participants p
-                       WHERE p.night_id = n.night_id AND p.status = 'joined') AS joined,
-                      n.capacity,
-                      CASE WHEN n.host_id = %(uid)s THEN 'host'
-                           WHEN EXISTS (SELECT 1 FROM co_hosts c
-                                        WHERE c.night_id = n.night_id AND c.user_id = %(uid)s) THEN 'co-host'
-                           ELSE 'player' END AS role
-               FROM game_nights n
-               WHERE n.status IN ('scheduled', 'ongoing')
-                 AND (n.host_id = %(uid)s
-                      OR EXISTS (SELECT 1 FROM night_participants p
-                                 WHERE p.night_id = n.night_id AND p.user_id = %(uid)s AND p.status = 'joined'))
-               ORDER BY n.starts_at""",
-            {"uid": g.user["user_id"]},
-        )
+        my_nights = query(MY_NIGHTS, {"uid": g.user["user_id"]})
     return render_template("nights/list.html", nights=nights, games=games, filters=args, errors=errors,
                            my_nights=my_nights, can_host=can_host)
 
@@ -415,7 +399,7 @@ def night_detail(night_id):
     )
     sessions = query(
         """SELECT s.session_id, s.starts_at, s.est_end_at, s.capacity, s.status,
-                  g.game_id, g.name AS game_name, g.image_url, u.username AS brought_by,
+                  g.game_id, g.name AS game_name, u.username AS brought_by,
                   COUNT(ss.user_id) FILTER (WHERE ss.status = 'reserved') AS reserved,
                   COUNT(ss.user_id) AS seat_rows,
                   COUNT(*) FILTER (WHERE ss.user_id = %s AND ss.status = 'reserved') > 0 AS viewer_reserved
