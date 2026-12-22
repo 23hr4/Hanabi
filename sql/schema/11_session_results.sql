@@ -3,7 +3,7 @@
 CREATE TABLE session_results(
     session_id  INT NOT NULL,
     user_id     INT NOT NULL,
-    score       INT NOT NULL DEFAULT 0,
+    score       INT NOT NULL DEFAULT 0 CHECK (score >= 0),
     final_rank  SMALLINT CHECK(final_rank>=1),
     updated_by INT NOT NULL REFERENCES users (user_id),
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
