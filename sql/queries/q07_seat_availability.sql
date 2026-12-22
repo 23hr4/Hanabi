@@ -1,4 +1,5 @@
 -- Q-07 (FR-15): check availability for session_id and user_id.
+-- Owner: Mahmut Kartal
 -- Recheck inside the reservation transaction before writing a seat.
 WITH seat_checks AS (
     SELECT s.session_id,
