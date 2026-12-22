@@ -148,11 +148,11 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .night-card.lay-0 { --p1: 8% 40%;   --s1: 30%; --p2: 92% 46%;  --s2: 26%; --p3: 45% 72%;  --s3: 34%; }
 .night-card.lay-1 { --p1: 50% 40%;  --s1: 34%; --p2: -20% 70%; --s2: 28%; --p3: 120% 74%; --s3: 30%; }
 .night-card.lay-2 { --p1: 85% 36%;  --s1: 22%; --p2: 20% 48%;  --s2: 30%; --p3: 70% 76%;  --s3: 34%; }
-/* Keep the facts legible over the fireworks at rest and on hover. */
+/* Keep the facts legible over the fireworks. The hover shade fades through --shade: with an opacity transition Safari
+   draws it as a separate layer that misses the last pixel column, which flashes on the card's right edge. */
+@property --shade { syntax: "<number>"; inherits: false; initial-value: 0; }
 .night-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #221a46d9 0%, #221a4673 17%, transparent 30%, transparent 40%, #19132c47 53%, #19132cdf 74%, #1d1634 100%); }
-.night-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 24%, #19132cd9 64%, transparent 98%); opacity: .7; transition: opacity .23s; }
-.night-card:focus-visible::before { opacity: 1; }
-@media (hover: hover) { .night-card:hover::before { opacity: 1; } }
+.night-card::before { content: ""; --shade: .6; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 24%, rgb(25 19 44 / var(--shade)) 64%, transparent 98%); transition: --shade .23s; }
 .night-card .date-stamp { position: absolute; top: 14px; left: 16px; display: grid; justify-items: start; color: var(--ink); text-shadow: 0 1px 3px #0d0a24, 0 0 12px #0d0a24b3; }
 .night-card .date-stamp b { font: 400 48px/1 Shojumaru, serif; transform: scaleX(.8); transform-origin: left; }
 .night-card .date-stamp span { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: #eee8ff; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
@@ -161,8 +161,17 @@ nav.top a.l:not(.on)::after { background: color-mix(in srgb, var(--gold) 70%, tr
 .night-card .card-body::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; height: 1px; background: #d3c9e06b; }
 .night-card .card-name { display: block; min-height: 2lh; font: 700 18px/1.16 var(--font-head); }
 .night-card .card-meta { display: block; margin-top: 3px; color: #d9d4e5; font-size: 13px; }
-.night-card .card-extra { display: grid; gap: 3px; margin-top: 8px; font-size: 12px; color: #eee6fb; overflow-wrap: anywhere; }
-.night-card .card-extra strong { margin-right: 4px; color: var(--ink); }
+/* Venue, host and players open on hover or keyboard focus. Touch screens have no hover, so they always show them. */
+.night-card .card-extra { display: grid; }
+.night-card .card-extra-inner { display: grid; gap: 3px; min-height: 0; overflow: hidden; font-size: 12px; color: #eee6fb; overflow-wrap: anywhere; }
+.night-card .card-extra-inner > span:first-child { padding-top: 8px; }
+.night-card .card-extra-inner strong { margin-right: 4px; color: var(--ink); }
+@media (hover: hover) {
+  .night-card::before { --shade: 0; }
+  .night-card:is(:hover, :focus-visible)::before { --shade: .85; }
+  .night-card .card-extra { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .23s, opacity .23s, visibility 0s .23s; }
+  .night-card:is(:hover, :focus-visible) .card-extra { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+}
 .night-card .card-foot { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 10px; font-size: 12px; font-weight: 700; }
 .night-card .ink-link { display: inline-flex; gap: 5px; align-items: baseline; }
 .night-card .ink-link span { position: relative; }
