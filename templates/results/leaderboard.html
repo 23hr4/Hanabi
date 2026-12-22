@@ -26,5 +26,29 @@
       </tbody>
     </table>
   </div>
+
+  <div class="card pad" style="margin-top: 24px;">
+    <span class="kicker">Host ratings</span>
+    <h3 class="page-title">Top hosts</h3>
+    <p class="sub">Best average stars, hosts with at least 5 ratings.</p>
+
+    <table class="tbl">
+      <thead>
+        <tr><th>#</th><th>Host</th><th>Rating</th><th>Ratings</th></tr>
+      </thead>
+      <tbody>
+        {% for h in top_hosts %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><a href="{{ url_for('users.view_profile', username=h.username, tab='host') }}"><b>@{{ h.username }}</b></a></td>
+          <td><span class="stars">{{ '★' * (h.avg_stars|round|int) }}{{ '☆' * (5 - (h.avg_stars|round|int)) }}</span> {{ h.avg_stars }}</td>
+          <td>{{ h.rating_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No host has 5 ratings yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div></section>
 {% endblock %}
