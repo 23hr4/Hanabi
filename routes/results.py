@@ -3,7 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from db import execute, get_db, query
 from routes.nights import mark_session_finalized   # Sudenaz's helper
-from routes.users import login_required, load_query   # Şevval's login and query loader
+from routes.users import login_required, load_query, Q06_TOP_HOSTS   # Şevval's login, query loader, Q-06
 from routes.participation import LEAVE_NIGHT_SQL   # Mahmut's "leave night" SQL
 from psycopg2 import errors  
 
@@ -22,7 +22,9 @@ Q09_PROBLEM_PLAYERS = load_query("q09_problem_players.sql")
 @bp.route("/leaderboard")
 def leaderboard():
     rows = query(Q01_LEADERBOARD)
-    return render_template("results/leaderboard.html", rows=rows)
+    # Q-06 (FR-04): top 10 hosts by average stars, only hosts with at least 5 ratings
+    top_hosts = query(Q06_TOP_HOSTS, (5, 10))
+    return render_template("results/leaderboard.html", rows=rows, top_hosts=top_hosts)
 
 
 # ---------- helpers ----
